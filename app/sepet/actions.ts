@@ -7,6 +7,7 @@ import { attachPaymentToken, claimPaymentAttempt, getCustomerOrder, getPaymentCh
 import { cardPaymentAvailable, initiateIyzicoCheckout, paymentIsSandbox, PaymentStartRejected } from "@/lib/payments";
 import { grantOrderAccess, orderTrackingPath } from "@/lib/order-access";
 import { processPaymentToken } from "@/lib/payment-processing";
+import { PAYMENT_TEST_ENABLED, PAYMENT_TEST_ID, PAYMENT_TEST_PRODUCT, isPaymentTestCart } from "@/lib/payment-test-product";
 import { priceItems } from "@/lib/checkout";
 import { shippingFee, totalWithShipping } from "@/lib/shipping";
 import { audit, emailField, guardRate, InputError, safeError, textField, tokenHash } from "@/lib/security";
@@ -26,6 +27,7 @@ async function openPayment(orderId: string): Promise<OrderState> {
   const resultUrl = orderTrackingPath(orderId);
   if (order.paymentStatus === "odendi" || order.status === "iptal") return { ok: true, orderId, resultUrl };
   if (Boolean(order.paymentSandbox) !== paymentIsSandbox()) throw new InputError("Ödeme ortamı değişti. Siparişinizin kontrolü için mağazayla iletişime geçin.");
+  if (order.kind === "payment-test" && !PAYMENT_TEST_ENABLED) throw new InputError("Test ürünü satışa kapatıldı.");
   const attempt = await claimPaymentAttempt(orderId);
   if (attempt.url) return { ok: true, orderId, paymentPageUrl: attempt.url, resultUrl };
   try {
@@ -36,6 +38,8 @@ async function openPayment(orderId: string): Promise<OrderState> {
     await audit("order.payment_started", order.userId ?? undefined, orderId);
     return { ok: true, orderId, paymentPageUrl: checkout.paymentPageUrl, resultUrl };
   } catch (error) {
+    const known = error instanceof Error && /^(iyzico |Sepet toplamı)/.test(error.message) ? error.message : "payment initialization or persistence failed";
+    console.error(JSON.stringify({ event: "payment.initialize_failed", reason: known, orderId }));
     if (error instanceof PaymentStartRejected) {
       await markPaymentStartRejected(orderId);
       throw new InputError(error.message);
@@ -59,13 +63,15 @@ export async function submitOrderAction(input: CheckoutInput): Promise<OrderStat
     const address = { address: textField(input.address, 500, 10), city: textField(input.city, 60, 2), district: textField(input.district, 80), postal_code: textField(input.postal_code, 10) };
     const notes = textField(input.notes, 1000);
     if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 50 || input.items.some(i => !i || !Number.isSafeInteger(i.id) || !Number.isSafeInteger(i.qty) || i.qty < 1 || i.qty > 99)) throw new InputError("Sepet geçersiz.");
-    const { items, total } = priceItems(input.items, await getAllProducts(true));
-    const cargoFee = shippingFee(total), grandTotal = totalWithShipping(total);
+    const paymentTest = input.items.some(i => i.id === PAYMENT_TEST_ID);
+    if (paymentTest && (!PAYMENT_TEST_ENABLED || !isPaymentTestCart(input.items))) throw new InputError("Test ürünü yalnız başına ve bir adet satın alınabilir; test kapalıysa satın alınamaz.");
+    const { items, total } = priceItems(input.items, paymentTest ? [PAYMENT_TEST_PRODUCT] : await getAllProducts(true));
+    const cargoFee = paymentTest ? 0 : shippingFee(total), grandTotal = paymentTest ? total : totalWithShipping(total);
     const session = await getSessionUser();
     const payload: OrderPayload = { customer_name: name, customer_email: email, customer_phone: phone, shipping_address: address, billing_address: address, notes: `${notes}\n[Kargo: ${cargoFee.toFixed(2)} TL; kargo dahil toplam: ${grandTotal.toFixed(2)} TL.]\n[Sözleşme onaylandı; ödeme iyzico ile sunucuda doğrulandıktan sonra aktarılır.]`, items: items.map(i => ({ product_id: i.id, variation_id: null, quantity: i.qty, unit_price: i.price, total_price: Math.round(i.price * 100) * i.qty / 100 })), total_amount: total };
     const requestKey = tokenHash(`checkout:${session?.uid ?? "guest"}:${requestId}`);
     const fingerprint = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
-    const reserved = await reserveOrder({ userId: session?.uid ?? null, customerName: name, email, phone, addressText: `${address.address}, ${address.district}, ${address.city} ${address.postal_code}`, items, total: grandTotal, shippingFee: cargoFee, paymentMethod: "iyzico", paymentStatus: "beklemede", paymentSandbox: paymentIsSandbox() }, requestKey, fingerprint, payload);
+    const reserved = await reserveOrder({ userId: session?.uid ?? null, customerName: name, email, phone, addressText: `${address.address}, ${address.district}, ${address.city} ${address.postal_code}`, items, kind: paymentTest ? "payment-test" : "standard", total: grandTotal, shippingFee: cargoFee, paymentMethod: "iyzico", paymentStatus: "beklemede", paymentSandbox: paymentIsSandbox() }, requestKey, fingerprint, payload);
     orderId = reserved.order.id;
     await grantOrderAccess(orderId);
     return await openPayment(orderId);
@@ -96,8 +102,8 @@ export async function retryOrderPaymentAction(id: string, access?: string): Prom
     if (check?.token && !check.paid && order.paymentStatus !== "beklemede") await processPaymentToken(check.token);
     const fresh = await getCustomerOrder(id, access);
     if (fresh?.paymentStatus === "basarisiz") {
-      const priced = priceItems(fresh.items, await getAllProducts(true));
-      if (totalWithShipping(priced.total) !== fresh.total || priced.items.some((i, index) => i.price !== fresh.items[index]?.price)) throw new InputError("Ürün fiyatı veya stok değişti. Siparişinizi güncellemek için mağazayla iletişime geçin.");
+      const priced = priceItems(fresh.items, fresh.kind === "payment-test" ? (PAYMENT_TEST_ENABLED ? [PAYMENT_TEST_PRODUCT] : []) : await getAllProducts(true));
+      if ((fresh.kind === "payment-test" ? priced.total : totalWithShipping(priced.total)) !== fresh.total || priced.items.some((i, index) => i.price !== fresh.items[index]?.price)) throw new InputError("Ürün fiyatı veya stok değişti. Siparişinizi güncellemek için mağazayla iletişime geçin.");
     }
     await grantOrderAccess(id);
     return await openPayment(id);

@@ -31,7 +31,7 @@ export default async function OdemeSonucPage({ searchParams }: { searchParams: P
           <p className="receipt-description">{view.text}</p>
           {order && <>
             <dl className="receipt-reference"><div><dt>Sipariş numarası</dt><dd>{order.id}</dd></div><div><dt>Sipariş durumu</dt><dd>{customerOrderLabel(order)}</dd></div></dl>
-            {order.status !== "iptal" && paid && order.submission === "sent" && <ol className="receipt-progress" aria-label="Sipariş aşamaları">
+            {order.kind !== "payment-test" && order.status !== "iptal" && paid && order.submission === "sent" && <ol className="receipt-progress" aria-label="Sipariş aşamaları">
               {(["onaylandi", "hazirlaniyor", "kargoda", "teslim-edildi"] as const).map((status, index, steps) => {
                 const current = steps.indexOf(order.status as typeof status);
                 return <li key={status} data-complete={index <= current} aria-current={status === order.status ? "step" : undefined}><span>{index + 1}</span>{ORDER_STATUS_LABELS[status]}</li>;

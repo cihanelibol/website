@@ -38,6 +38,7 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 };
 
 export type OrderRecord = {
+  kind?: "standard" | "payment-test";
   id: string;
   userId: string | null; // misafir siparişlerinde null
   customerName: string;

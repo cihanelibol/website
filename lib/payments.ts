@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { PAYMENT_TEST_ID } from "./payment-test-product";
 import { SITE_URL } from "./site";
 
 // Ödeme altyapısı — iyzico Checkout Form (ortak ödeme sayfası).
@@ -138,7 +139,7 @@ export async function initiateIyzicoCheckout(order: CheckoutOrder): Promise<{ to
     id: String(i.id),
     name: i.name.slice(0, 200),
     category1: "Akvaryum",
-    itemType: "PHYSICAL",
+    itemType: i.id === PAYMENT_TEST_ID ? "VIRTUAL" : "PHYSICAL",
     price: money(cents(i.price) * i.qty),
   }));
   if (order.shippingFee > 0) basketItems.push({ id: "KARGO", name: "Kargo ücreti", category1: "Kargo", itemType: "VIRTUAL", price: money(cents(order.shippingFee)) });
@@ -181,8 +182,12 @@ export async function initiateIyzicoCheckout(order: CheckoutOrder): Promise<{ to
   if (result.status !== "success" || !result.token || !result.paymentPageUrl) throw new Error("iyzico ödeme başlatma yanıtı eksik");
   if (result.conversationId !== order.orderId) throw new Error("iyzico işlem kimliği eşleşmedi");
   verifyResponseSignature([result.conversationId, result.token], result.signature);
-  if (!/^https:\/\/([a-z0-9-]+\.)*iyzipay\.com\//.test(result.paymentPageUrl)) throw new Error("iyzico ödeme adresi beklenmedik");
-  return { token: result.token, paymentPageUrl: result.paymentPageUrl, expiresIn: result.tokenExpireTime ?? 1800 };
+  let paymentUrl: URL;
+  try { paymentUrl = new URL(result.paymentPageUrl); }
+  catch { throw new Error("iyzico ödeme adresi beklenmedik"); }
+  if (paymentUrl.protocol !== "https:" || paymentUrl.username || paymentUrl.password || paymentUrl.port ||
+      !(paymentUrl.hostname === "iyzipay.com" || paymentUrl.hostname.endsWith(".iyzipay.com"))) throw new Error("iyzico ödeme adresi beklenmedik");
+  return { token: result.token, paymentPageUrl: paymentUrl.href, expiresIn: result.tokenExpireTime ?? 1800 };
 }
 
 export type IyzicoResult = {

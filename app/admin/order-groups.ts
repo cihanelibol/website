@@ -8,7 +8,7 @@ export const GROUP_LABELS: Record<OrderGroup, string> = {
   tahsilat: "Eski ödemesiz sipariş",
   hazirlanacak: "Hazırlanacak",
   kargoda: "Kargoda",
-  tamamlandi: "Teslim edildi",
+  tamamlandi: "Tamamlandı",
   "kart-bekliyor": "Yarım kalan kart ödemesi",
   iptal: "İptal",
 };
@@ -18,7 +18,7 @@ export const GROUP_HINTS: Record<OrderGroup, string> = {
   tahsilat: "Kart ödemesi olmadan gelen sipariş. Havale/elden ödemeyi aldığınızda kaydedin.",
   hazirlanacak: "Ödemesi doğrulandı ve sipariş aktarımı tamamlandı; hazırlığa alınabilir.",
   kargoda: "Kargoya verildi, teslim bekleniyor.",
-  tamamlandi: "Teslim edilmiş siparişler.",
+  tamamlandi: "Teslim edilmiş siparişler ve tamamlanmış test ödemeleri.",
   "kart-bekliyor": "Kart ödemesi henüz doğrulanmadı. Hazırlığa almayın; tahsilat durumunu iyzico kaydından kontrol edin.",
   iptal: "İptal edilmiş siparişler.",
 };
@@ -30,6 +30,7 @@ export function orderGroup(o: OrderRecord): OrderGroup {
   if (o.paymentMethod === "iyzico" && o.paymentStatus !== "odendi" && !o.submission) return "kart-bekliyor";
   if (o.submission && o.submission !== "sent") return "kontrol";
   if (o.paymentStatus !== "odendi") return "tahsilat";
+  if (o.kind === "payment-test") return "tamamlandi";
   if (status === "teslim-edildi") return "tamamlandi";
   if (status === "kargoda") return "kargoda";
   return "hazirlanacak";

@@ -138,6 +138,10 @@ export async function sendWelcomeEmail(name: string, email: string): Promise<voi
 }
 
 export function orderReceivedMessage(order: OrderRecord): EmailMessage {
+  if (order.kind === "payment-test") return {
+    to: order.email, subject: "Test ödemeniz alındı — " + order.id,
+    html: layout("Test ödemeniz alındı", p("1 TL test ödemeniz doğrulandı. Fiziksel gönderim yapılmaz.") + orderTable(order)),
+  };
   return {
     to: order.email,
     subject: `Siparişiniz onaylandı — ${order.id}`,
@@ -160,7 +164,7 @@ export function adminNewOrderMessage(order: OrderRecord): EmailMessage {
     to: adminEmails(),
     subject: `Yeni Sipariş — ${order.id} (${formatPrice(order.total)})`,
     html: layout(
-      "Yeni Sipariş Geldi",
+      order.kind === "payment-test" ? "Test ödemesi — fiziksel gönderim yok" : "Yeni Sipariş Geldi",
       p(`<strong style="color:#ffffff;">Müşteri:</strong> ${esc(order.customerName)} — ${esc(order.phone)} — ${esc(order.email)}`) +
         p(`<strong style="color:#ffffff;">Adres:</strong> ${esc(order.addressText)}`) +
         orderTable(order) +

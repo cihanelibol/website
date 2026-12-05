@@ -29,6 +29,7 @@ import JsonLd from "@/components/JsonLd";
 import { productCategoryLinks } from "@/lib/guide-catalog";
 import { editorialDescription, getProductEditorial } from "@/lib/product-editorial";
 import { productDescription } from "@/lib/product-seo";
+import { PAYMENT_TEST_ID } from "@/lib/payment-test-product";
 import { SHIPPING } from "@/lib/shipping";
 
 type Params = Promise<{ id: string }>;
@@ -111,7 +112,7 @@ export default async function ProductDetailPage({
       <Navbar />
       <JsonLd data={[
         storeSchema,
-        productSchema({ ...product, description }, { count: reviewCount, average }, reviews),
+        product.id !== PAYMENT_TEST_ID && productSchema({ ...product, description }, { count: reviewCount, average }, reviews),
         breadcrumbs([{ name: "Ana Sayfa", path: "/" }, { name: "Ürünler", path: "/urunler" }, { name: product.name, path: `/urunler/${product.id}` }]),
       ].filter(Boolean)} />
       {/* Üye denetim kaydı: ürün görüntüleme olayı */}
@@ -211,7 +212,7 @@ export default async function ProductDetailPage({
               <AddToCartDetail product={product} />
               <a className="store-product-help" href={`${CONTACT.whatsappHref}?text=${encodeURIComponent(`${product.name} (${product.sku ?? product.id}) hakkında bilgi almak istiyorum.`)}`} target="_blank" rel="noopener noreferrer">Bu ürünü uzmana sor (WhatsApp)</a>
               <IyzicoCheckoutNote className="mt-4" />
-              <p className="mt-3 text-xs leading-relaxed text-muted">{SHIPPING.summary} {SHIPPING.dispatch} <Link href={SHIPPING.policyPath} className="underline">Kargo ve teslimat koşulları</Link>{" · "}<Link href="/sozlesme/mesafeli-satis" className="underline">İade koşulları</Link></p>
+              <p className="mt-3 text-xs leading-relaxed text-muted">{product.id === PAYMENT_TEST_ID ? "Kargo ücretsiz. Toplam 1 TL. Fiziksel gönderim yapılmaz." : SHIPPING.summary + " " + SHIPPING.dispatch} <Link href={SHIPPING.policyPath} className="underline">Kargo ve teslimat koşulları</Link>{" · "}<Link href="/sozlesme/mesafeli-satis" className="underline">İade koşulları</Link></p>
             </div>
 
             {!description?.trim() && <p className="store-product-data-note">Bu ürünün ölçü ve uyumluluk bilgileri katalogda yer almıyor. Sipariş vermeden önce ürün kodunu belirterek mağazamızdan bilgi alın.</p>}

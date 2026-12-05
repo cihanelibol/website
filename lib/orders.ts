@@ -81,6 +81,7 @@ export async function updateOrderStatus(id: string, status: OrderStatus, opts: {
     const order = all.find(o => o.id === id);
     if (!order) return { value: all, result: undefined };
     const current = order.status ?? "yeni";
+    if (order.kind === "payment-test" && status !== "iptal") throw new InputError("Test siparişinde fiziksel gönderim yapılmaz.");
     if (!transitions[current]?.includes(status)) throw new InputError("Bu durum geçişine izin verilmiyor.");
     if (order.submission && order.submission !== "sent") throw new InputError("Önce dış sipariş aktarımını uzlaştırın.");
     if (status !== "iptal" && (order.paymentStatus !== "odendi" || order.paymentSandbox)) throw new InputError("Gerçek ödeme doğrulanmadan sipariş hazırlığa alınamaz.");
@@ -112,7 +113,7 @@ export async function reconcileOrder(id: string, reference: string, note: string
   await audit("order.reconciled", admin.id, id);
 }
 function queueConfirmation(order: StoredOrder) {
-  if (order.paymentStatus !== "odendi" || order.submission !== "sent" || order.paymentSandbox || order.status === "iptal") return;
+  if (order.paymentStatus !== "odendi" || (order.submission !== "sent" && order.kind !== "payment-test") || order.paymentSandbox || order.status === "iptal") return;
   queueNotification(order, `${order.id}/received`, orderReceivedMessage(order));
   queueNotification(order, `${order.id}/admin`, adminNewOrderMessage(order));
 }
@@ -120,7 +121,7 @@ function confirmPaidOrder(order: StoredOrder) {
   if (order.paymentStatus !== "odendi" || order.paymentSandbox || order.status === "iptal") return;
   if (!order.status || order.status === "yeni") {
     order.status = "onaylandi";
-    order.history = [...(order.history ?? []), { status: "onaylandi", at: new Date().toISOString(), note: "Ödeme doğrulandı ve sipariş aktarımı tamamlandı." }];
+    order.history = [...(order.history ?? []), { status: "onaylandi", at: new Date().toISOString(), note: order.kind === "payment-test" ? "Test ödemesi doğrulandı; fiziksel gönderim yapılmaz." : "Ödeme doğrulandı ve sipariş aktarımı tamamlandı." }];
   }
   queueConfirmation(order);
 }
@@ -206,7 +207,7 @@ export async function getPaymentRestart(id: string) {
 export async function claimOrderForward(id: string) {
   return updateJson<StoredOrder[], boolean>(FILE, [], all => {
     const order = all.find(o => o.id === id);
-    if (!order || order.paymentStatus !== "odendi" || order.paymentSandbox || order.status === "iptal" || order.submission !== "pending" || order.forwardingStarted) return { value: all, result: false };
+    if (!order || order.kind === "payment-test" || order.paymentStatus !== "odendi" || order.paymentSandbox || order.status === "iptal" || order.submission !== "pending" || order.forwardingStarted) return { value: all, result: false };
     order.forwardingStarted = true;
     return { value: all, result: true };
   });
@@ -249,6 +250,10 @@ export async function settleIyzicoPayment(token: string, verified: { status: str
     order.history = [...(order.history ?? []), { status: order.status ?? "yeni", at: now, note: "Kartla ödeme alındı (iyzico)", actor: "iyzico" }];
     // A late capture on a cancelled order requires operator/refund review, never fulfilment.
     if (order.status === "iptal" || order.paymentSandbox) return { value: all, result: { orderId: order.id, result: "paid" } };
+    if (order.kind === "payment-test") {
+      confirmPaidOrder(order);
+      return { value: all, result: { orderId: order.id, result: "paid" } };
+    }
     order.submission = "pending";
     return { value: all, result: { orderId: order.id, result: "paid", payload: order.providerPayload } };
   });

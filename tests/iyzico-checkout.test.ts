@@ -1,3 +1,8 @@
+const testConfig = vi.hoisted(() => ({ enabled: true }));
+vi.mock("../lib/payment-test-product", async importOriginal => {
+  const actual = await importOriginal<typeof import("../lib/payment-test-product")>();
+  return { ...actual, get PAYMENT_TEST_ENABLED() { return testConfig.enabled; } };
+});
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { randomUUID } from "node:crypto";
 const external = vi.hoisted(() => ({ post: vi.fn(), catalogue: vi.fn(), init: vi.fn(), retrieve: vi.fn() }));
@@ -15,6 +20,7 @@ import { PaymentStartRejected } from "../lib/payments";
 
 type Stored = { id: string; total: number; paymentStatus: string; paymentMethod: string; submission?: string; status: string };
 beforeEach(() => {
+  testConfig.enabled = true;
   external.post.mockReset().mockResolvedValue({ reference: "ET-1", total: 24.68, currency: "TRY" });
   external.catalogue.mockReset().mockResolvedValue([{ id: 1, name: "Canonical", price_with_tax: 12.34, stock_quantity: 20, currency: { value: "TRY" }, has_variations: false }]);
   external.init.mockReset().mockResolvedValue({ token: "tok-1234567890", paymentPageUrl: "https://sandbox-cpp.iyzipay.com/?token=tok" });
@@ -200,4 +206,57 @@ describe("iyzico checkout", () => {
     expect((await getCustomerOrder(orderId!))?.paymentStatus).toBe("odendi");
     expect(external.post).toHaveBeenCalledTimes(1);
   });
+});
+
+describe("temporary live payment product", () => {
+  const testInput = () => ({ ...input(), items: [{ id: 9007199254740991, qty: 1, price: 0.01 }] });
+  it("charges exactly 1 TRY without catalogue access or external order submission", async () => {
+    const result = await submitOrderAction(testInput());
+    expect(result.error).toBeUndefined();
+    expect(external.catalogue).not.toHaveBeenCalled();
+    expect(external.init.mock.calls[0][0]).toMatchObject({ total: 1, shippingFee: 0, items: [{ price: 1, qty: 1 }] });
+    external.retrieve.mockResolvedValue({ status: "success", paymentStatus: "SUCCESS", fraudStatus: 1, paymentId: "TEST-1", paidPrice: 1, currency: "TRY", basketId: result.orderId });
+    await callback("tok-1234567890");
+    await callback("tok-1234567890");
+    const [order] = await readJson<OrderRecord[]>("orders.json", []);
+    expect(order).toMatchObject({ kind: "payment-test", paymentStatus: "odendi", status: "onaylandi", total: 1 });
+    expect(order.submission).toBeUndefined();
+    expect(orderView(order).tone).toBe("success");
+    expect(external.post).not.toHaveBeenCalled();
+  });
+  it("rejects mixed baskets, duplicate lines and multiple units", async () => {
+    for (const items of [[{ id: 9007199254740991, qty: 2 }], [{ id: 9007199254740991, qty: 1 }, { id: 1, qty: 1 }], [{ id: 9007199254740991, qty: 1 }, { id: 9007199254740991, qty: 1 }]]) {
+      expect((await submitOrderAction({ ...input(), items })).error).toBeTruthy();
+    }
+    expect(external.init).not.toHaveBeenCalled();
+    expect(await readJson("orders.json", [])).toEqual([]);
+  });
+  it("retries a rejected test payment with no shipping or external catalogue", async () => {
+    const result = await submitOrderAction(testInput());
+    external.retrieve.mockResolvedValue({ status: "success", paymentStatus: "FAILURE" });
+    await callback("tok-1234567890");
+    expect((await retryOrderPaymentAction(result.orderId!)).error).toBeUndefined();
+    expect(external.init).toHaveBeenCalledTimes(2);
+    expect(external.init.mock.calls[1][0].total).toBe(1);
+    expect(external.catalogue).not.toHaveBeenCalled();
+  });
+  it("does not accept a different test payment amount", async () => {
+    const result = await submitOrderAction(testInput());
+    external.retrieve.mockResolvedValue({ status: "success", paymentStatus: "SUCCESS", fraudStatus: 1, paymentId: "TEST-2", paidPrice: 201, currency: "TRY", basketId: result.orderId });
+    await callback("tok-1234567890");
+    expect((await readJson<OrderRecord[]>("orders.json", []))[0].paymentStatus).toBe("kontrol");
+    expect(external.post).not.toHaveBeenCalled();
+  });
+});
+
+it("disabling the product blocks new purchases but preserves pending settlement", async () => {
+  const request = { ...input(), items: [{ id: 9007199254740991, qty: 1 }] };
+  const first = await submitOrderAction(request);
+  testConfig.enabled = false;
+  expect((await submitOrderAction({ ...request, requestId: randomUUID() })).error).toBeTruthy();
+  expect((await retryOrderPaymentAction(first.orderId!)).error).toBeTruthy();
+  external.retrieve.mockResolvedValue({ status: "success", paymentStatus: "SUCCESS", fraudStatus: 1, paymentId: "LAST", paidPrice: 1, currency: "TRY", basketId: first.orderId });
+  await callback("tok-1234567890");
+  expect((await readJson<OrderRecord[]>("orders.json", []))[0].paymentStatus).toBe("odendi");
+  expect(external.post).not.toHaveBeenCalled();
 });

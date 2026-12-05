@@ -50,3 +50,13 @@ Başarı sayfası yalnızca o tarayıcı oturumunda başlatılmış siparişin a
 - [iyzico yanıt imzası doğrulaması](https://docs.iyzico.com/en/advanced/response-signature-validation)
 - [Vercel Schedules yapılandırması](https://vercel.com/docs/schedules/configuration)
 - [Path hedefleri ve CRON_SECRET](https://vercel.com/docs/schedules/handle-runs)
+
+## 26 Kasım 2026: geçici canlı ödeme ürünü
+
+- Herkese açık ürün: /urunler/9007199254740991. Bir adet, kargo dahil 1 TRY. Fiziksel gönderim yok.
+- Yerel ürün tanımı lib/payment-test-product.ts içindedir. PAYMENT_TEST_ENABLED=false yapıp yeniden dağıtmak yeni satışları kapatır. Önceden açılmış ödeme oturumlarının dönüşleri işlenmeye devam eder.
+- Sipariş kaydında kind=payment-test saklanır. EasyTrade kataloğu checkout sırasında sorgulanmaz ve bu siparişler EasyTrade'e aktarılmaz.
+- Başarılı ödeme mevcut imza/tutar/token kontrollerinden geçer; yerel onay ve e-posta outbox kaydı atomiktir. Yönetimde Tamamlandı grubundadır; hazırlık/kargo geçişleri engellenir.
+- Ödeme ölçümleri: payment.check, payment.check_duration_ms. Kişisel bilgi veya token etikete eklenmez.
+- Gerçek kart tahsilatını mağaza sahibi yapacaktır. İptal işlemi para iadesi değildir.
+- Doğrulama: ödeme kapsamındaki 46 test, TypeScript, lint ve izole üretim derlemesi geçti. Genel tarama: 154 başarılı, önceki raporda kayıtlı 3 hata (iki MFA beklentisi ve katalog önbelleği).

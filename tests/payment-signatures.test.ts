@@ -23,6 +23,13 @@ it("rejects non-200 responses and accepts only signed initialization for this or
   const fetch = vi.fn(async (_url: string, _init?: RequestInit) => { void _url; void _init; return Response.json(body); }); vi.stubGlobal("fetch", fetch);
   expect(await initiateIyzicoCheckout(order)).toMatchObject({ token: body.token, expiresIn: 120 });
   expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body as string).enabledInstallments).toEqual([1]);
+  body.paymentPageUrl = "https://cpp.iyzipay.com?token=test";
+  expect((await initiateIyzicoCheckout(order)).paymentPageUrl).toBe("https://cpp.iyzipay.com/?token=test");
+  for (const url of ["https://iyzipay.com.evil.test/?token=test", "https://evil.test/?token=test", "http://cpp.iyzipay.com?token=test", "https://user@cpp.iyzipay.com?token=test", "https://cpp.iyzipay.com:444?token=test"]) {
+    body.paymentPageUrl = url;
+    await expect(initiateIyzicoCheckout(order)).rejects.toThrow("adresi");
+  }
+  body.paymentPageUrl = "https://cpp.iyzipay.com/?token=test";
   body.conversationId = "different";
   await expect(initiateIyzicoCheckout(order)).rejects.toThrow("kimliği");
   vi.stubGlobal("fetch", vi.fn(async () => Response.json(body, { status: 503 })));

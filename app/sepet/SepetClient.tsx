@@ -12,6 +12,7 @@ import { useCart } from "@/components/cart/CartProvider";
 import type { Address } from "@/lib/addresses";
 import { submitOrderAction } from "./actions";
 import { IyzicoCheckoutNote } from "@/components/PaymentLogos";
+import { PAYMENT_TEST_ID, isPaymentTestCart } from "@/lib/payment-test-product";
 import { SHIPPING, shippingFee, totalWithShipping } from "@/lib/shipping";
 
 function formatTL(value: number): string {
@@ -44,8 +45,8 @@ export default function SepetClient({
   paymentReady?: boolean;
 }) {
   const { items, setQty, remove, totalCount, totalAmount } = useCart();
-  const cargoFee = shippingFee(totalAmount);
-  const grandTotal = totalWithShipping(totalAmount);
+  const cargoFee = isPaymentTestCart(items) ? 0 : shippingFee(totalAmount);
+  const grandTotal = isPaymentTestCart(items) ? totalAmount : totalWithShipping(totalAmount);
   const [step, setStep] = useState<Step>("sepet");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -141,6 +142,11 @@ export default function SepetClient({
     ) : null;
 
   const goToTeslimat = () => {
+    if (items.some(i => i.id === PAYMENT_TEST_ID) && !isPaymentTestCart(items)) {
+      setError("Test ürününü diğer ürünlerden ayrı ve bir adet satın alın.");
+      return;
+    }
+    setError(null);
     if (addresses.length > 0 && selectedAddress !== "yeni") {
       applyAddress(selectedAddress);
     }
@@ -660,7 +666,7 @@ export default function SepetClient({
                   : "Şu anda ödeme alınamıyor. Sipariş gönderimi kapalı; sepetiniz korunuyor. Lütfen daha sonra tekrar deneyin."}
               </p>
               {paymentReady && <IyzicoCheckoutNote className="mt-3" />}
-              <p className="mt-2 text-sm text-muted">{SHIPPING.summary} {SHIPPING.dispatch} Gösterilen toplam kargo dahil tutardır.</p>
+              <p className="mt-2 text-sm text-muted">{isPaymentTestCart(items) ? "Test ürünü: toplam 1 TL, kargo ücretsiz. Fiziksel gönderim yapılmaz." : SHIPPING.summary + " " + SHIPPING.dispatch + " Gösterilen toplam kargo dahil tutardır."}</p>
             </section>
 
             {resultUrl && <p className="store-order-explanation text-sm"><Link href={resultUrl} className="font-semibold underline">Mevcut siparişimin durumunu kontrol et</Link><br />Ödemeye başladıysanız yeniden sipariş oluşturmadan bu bağlantıyı kullanın.</p>}

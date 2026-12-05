@@ -56,7 +56,7 @@ type Panel = null | "status" | "submission" | "payment";
 export default function OrderCard({ order }: { order: OrderRecord }) {
   const currentStatus: OrderStatus = order.status ?? "yeni";
   const group = orderGroup(order);
-  const allowed = ORDER_TRANSITIONS[currentStatus].filter(s => s === "iptal" || (order.paymentStatus === "odendi" && !order.paymentSandbox));
+  const allowed = ORDER_TRANSITIONS[currentStatus].filter(s => s === "iptal" || (order.kind !== "payment-test" && order.paymentStatus === "odendi" && !order.paymentSandbox));
   const next = allowed.find((s) => s !== "iptal");
   const blocked = group === "kontrol";
 
@@ -129,6 +129,7 @@ export default function OrderCard({ order }: { order: OrderRecord }) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <strong className="text-base">{order.customerName}</strong>
+            {order.kind === "payment-test" && <span className="text-xs text-cyan-300">Test ödemesi · gönderim yok</span>}
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${GROUP_COLORS[group]}`}>{GROUP_LABELS[group]}</span>
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${paymentBadge.cls}`}>{paymentBadge.text}</span>
             {order.userId === null && <span className="rounded-full bg-slate-500/20 px-2.5 py-0.5 text-xs text-slate-300">Misafir</span>}
