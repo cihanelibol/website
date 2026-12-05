@@ -1,5 +1,5 @@
 import "server-only";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { BRANDS, buildCategoryGroups, findGroup, norm, productMatchesBrand } from "./catalog";
 import { getCatalogProducts, getCatalogCategories } from "./catalog-data";
 import { CATEGORY_CONTENT, catalogNoindex, catalogUrl, parseCatalogParams, type CatalogParams } from "./catalog-seo";
@@ -34,7 +34,8 @@ export async function getCatalogSelection(raw: CatalogParams) {
   const total = filtered.length;
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = filters.sayfa ?? 1;
-  if (page > lastPage) notFound();
+  // A shrinking catalog leaves indexed ?sayfa=N links behind: send them to the last real page, not a 404.
+  if (page > lastPage) redirect(catalogUrl({ ...filters, sayfa: lastPage }));
   const products = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const content = groupKey && Object.hasOwn(CATEGORY_CONTENT, groupKey) ? CATEGORY_CONTENT[groupKey] : undefined;
   const heading = activeCategory?.name ?? content?.title ?? (groupKey ? activeGroup?.title : activeBrand?.label) ?? "Tüm Ürünler";

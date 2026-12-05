@@ -108,6 +108,19 @@ describe("Search Console legacy URLs", () => {
     expect(response.status).toBe(308);
     expect(response.headers.get("location")).toBe("https://griakvaryum.com/kategori/baliklar-canlilar?marka=sobo&stok=1&sayfa=2&utm_source=google");
   });
+  it("rescues other old category slugs reported as 404", () => {
+    const cases: [string, string][] = [
+      ["kategori=akvaryumlar", "https://griakvaryum.com/kategori/akvaryumlar"],
+      ["kategori=yemler&sayfa=2", "https://griakvaryum.com/kategori/yemler?sayfa=2"],
+      ["kategori=ekipman", "https://griakvaryum.com/urunler"],
+      ["kategori=ekipman&marka=sobo&utm_source=google", "https://griakvaryum.com/marka/sobo?utm_source=google"],
+    ];
+    for (const [query, location] of cases) {
+      const response = proxy(new NextRequest(`https://griakvaryum.com/urunler?${query}`));
+      expect(response.status).toBe(308);
+      expect(response.headers.get("location")).toBe(location);
+    }
+  });
   it("does not rescue malformed or ambiguous category parameters", () => {
     for (const query of ["kategori=unknown", "kategori=baliklar&kategori=42", "kategori=baliklar&sayfa=NaN"]) {
       expect(proxy(new NextRequest(`https://griakvaryum.com/urunler?${query}`)).headers.get("location")).toBeNull();
@@ -128,5 +141,61 @@ describe("product discovery", () => {
       products.mockRejectedValueOnce(new Error("catalogue unavailable"));
       await expect(sitemap()).rejects.toThrow("catalogue unavailable");
     } finally { products.mockRestore(); categories.mockRestore(); }
+  });
+});
+
+describe("catalogue pagination past the end", () => {
+  it("redirects a stale page number to the last real page instead of a 404", async () => {
+    vi.resetModules();
+    const navigation = await import("next/navigation");
+    const redirect = vi.spyOn(navigation, "redirect").mockImplementation((url: string) => { throw new Error(`REDIRECT ${url}`); });
+    vi.doMock("@/lib/catalog-data", () => ({ getCatalogProducts: async () => [product], getCatalogCategories: async () => [] }));
+    try {
+      const { getCatalogSelection } = await import("@/lib/catalog-selection");
+      await expect(getCatalogSelection({ marka: "eheim", sayfa: "2" })).rejects.toThrow("REDIRECT /marka/eheim");
+      expect((await getCatalogSelection({ marka: "eheim" })).total).toBe(1);
+    } finally {
+      redirect.mockRestore();
+      vi.doUnmock("@/lib/catalog-data");
+    }
+  });
+});
+
+describe("robots.txt crawl budget", () => {
+  // Google's robots matching: prefix match on path+query, `*` = any run, `$` = end.
+  const blocked = async (url: string) => {
+    const { CRAWL_DISALLOW } = await import("@/app/robots");
+    const toRegExp = (rule: string) => new RegExp("^" + rule.split("*").map(part => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*"));
+    return CRAWL_DISALLOW.some(rule => toRegExp(rule).test(url));
+  };
+  it("keeps every indexable page crawlable", async () => {
+    for (const f of [{}, { grup: "filtreler" }, { grup: "filtreler", sayfa: 3 }, { kategori: 45090 }, { kategori: 45090, sayfa: 2 }, { marka: "eheim" }, { marka: "eheim", sayfa: 2 }] as const) {
+      expect(catalogNoindex(f, 10)).toBe(false);
+      expect(await blocked(catalogUrl(f))).toBe(false);
+    }
+    for (const url of ["/", "/urunler/3751205", "/rehber/su-testleri", "/kategori/yemler", "/sitemap.xml"]) expect(await blocked(url)).toBe(false);
+  });
+  it("blocks the noindex filter variants", async () => {
+    const variants = [{ q: "filtre" }, { grup: "filtreler", q: "x" }, { stok: false }, { kategori: 45090, stok: false, sayfa: 2 }, { sirala: "price_asc" }, { marka: "eheim", sirala: "price_desc" },
+      { grup: "filtreler", marka: "eheim" }, { kategori: 45090, marka: "eheim" }, { grup: "ozel", marka: "eheim" }];
+    for (const f of variants) {
+      expect(catalogNoindex(f, 10)).toBe(true);
+      expect(await blocked(catalogUrl(f))).toBe(true);
+    }
+  });
+});
+
+describe("product page group content", () => {
+  const withCategories = (...names: string[]): EtProduct => ({ ...product, categories: names.map((name, i) => ({ id: 45000 + i, name, products_count: 1 })) as EtProduct["categories"] });
+  it("does not treat the top-level Balık department as live fish", async () => {
+    const { productGroupKeys, usageSections } = await import("@/lib/catalog");
+    expect(productGroupKeys(withCategories("Balık", "Akvaryum", "Akvaryumlar", "Sobo Akvaryum"))).toEqual(["akvaryumlar"]);
+    expect(productGroupKeys(withCategories("Balık", "Filtre Malzemeleri", "Mekanik Filtre Malzemeleri"))).toEqual(["filtreler"]);
+    expect(usageSections(withCategories("Balık", "Filtre Malzemeleri")).map(s => s.title)).not.toContain("Canlı Bakım Önerileri");
+  });
+  it("still recognises live-animal categories", async () => {
+    const { productGroupKeys } = await import("@/lib/catalog");
+    expect(productGroupKeys(withCategories("Canlı", "Karides Ürünleri"))).toContain("baliklar-canlilar");
+    expect(productGroupKeys(withCategories("Balık"))).toEqual(["baliklar-canlilar"]);
   });
 });

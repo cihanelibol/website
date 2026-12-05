@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { catalogUrl, parseCatalogParams, type CatalogParams } from "./lib/catalog-seo";
+import { CATEGORY_CONTENT, catalogUrl, parseCatalogParams, type CatalogParams } from "./lib/catalog-seo";
+
+/** Old slug → current group key; "" means the slug has no group and maps to all products. */
+const LEGACY_CATEGORY_SLUGS: Record<string, string> = { baliklar: "baliklar-canlilar", ekipman: "" };
+function legacyCategoryGroup(slug: string): string | undefined {
+  if (Object.hasOwn(LEGACY_CATEGORY_SLUGS, slug)) return LEGACY_CATEGORY_SLUGS[slug];
+  return Object.hasOwn(CATEGORY_CONTENT, slug) ? slug : undefined;
+}
 export function proxy(request: NextRequest) {
   // Redirect before rendering starts, so legacy filters return a real HTTP 308.
   if (request.nextUrl.pathname === "/urunler") {
@@ -8,20 +15,21 @@ export function proxy(request: NextRequest) {
       const values = request.nextUrl.searchParams.getAll(key);
       raw[key] = values.length === 1 ? values[0] : values;
     }
-    // Historical Search Console URL: this used a category slug before numeric IDs.
-    const legacyFishCategory = raw.kategori === "baliklar" && !raw.grup;
-    if (legacyFishCategory) {
+    // Historical Search Console URLs: categories used slugs before numeric IDs.
+    const legacyGroup = typeof raw.kategori === "string" && !raw.grup ? legacyCategoryGroup(raw.kategori) : undefined;
+    if (legacyGroup !== undefined) {
       delete raw.kategori;
-      raw.grup = "baliklar-canlilar";
+      if (legacyGroup) raw.grup = legacyGroup;
     }
     const filters = parseCatalogParams(raw);
     if (filters) {
       const path = catalogUrl(filters).split("?")[0];
-      if (path !== "/urunler") {
+      if (path !== "/urunler" || legacyGroup !== undefined) {
         const destination = request.nextUrl.clone();
         destination.pathname = path;
-        if (legacyFishCategory) destination.searchParams.delete("kategori");
-        destination.searchParams.delete(path.startsWith("/kategori/") ? "grup" : "marka");
+        if (legacyGroup !== undefined) destination.searchParams.delete("kategori");
+        if (path.startsWith("/kategori/")) destination.searchParams.delete("grup");
+        else if (path.startsWith("/marka/")) destination.searchParams.delete("marka");
         return NextResponse.redirect(destination, 308);
       }
     }

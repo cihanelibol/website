@@ -174,9 +174,12 @@ export function findGroup(
 /** Ürünün kategorilerinden hangi ana gruplara girdiğini bulur */
 export function productGroupKeys(product: EtProduct): string[] {
   const keys = new Set<string>();
-  for (const cat of product.categories) {
+  for (const [index, cat] of product.categories.entries()) {
     const lowerName = cat.name.toLocaleLowerCase("tr-TR");
     if (BRAND_CATEGORY_PREFIX.test(lowerName)) continue;
+    // "Balık" is the supplier's top-level department above tanks, filters and food, not live fish.
+    // Counting it gave ~1,100 unrelated product pages the same fish-care tips, articles and link.
+    if (index === 0 && product.categories.length > 1 && /^balık$/.test(lowerName)) continue;
     const rule = GROUP_RULES.find((r) => r.test(lowerName));
     if (rule && rule.key !== "aksesuar-temizlik") keys.add(rule.key);
   }

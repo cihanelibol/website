@@ -1,11 +1,26 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 
+/**
+ * Filter variants that `catalogNoindex` (lib/catalog-seo.ts) already marks noindex. Every catalogue
+ * link carries the current filters, so these multiply into thousands of URLs that used crawl budget
+ * Google never spent on real product pages. Keep in step with catalogNoindex and catalogUrl's
+ * parameter order (grup, kategori, marka, q, stok, sirala, sayfa).
+ */
+export const CRAWL_DISALLOW = [
+  "/*?q=", "/*&q=",          // site search
+  "/*stok=0",                // "show out-of-stock" toggle
+  "/*sirala=",               // price sorting
+  "/kategori/*marka=",       // brand inside a category landing page
+  "/urunler?*marka=",        // brand combined with a category or group
+];
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
       allow: "/",
+      disallow: CRAWL_DISALLOW,
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
