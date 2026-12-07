@@ -13,6 +13,8 @@ export const CRAWL_DISALLOW = [
   "/*sirala=",               // price sorting
   "/kategori/*marka=",       // brand inside a category landing page
   "/urunler?*marka=",        // brand combined with a category or group
+  "/api/",                   // endpoints (search, assistant, auth, payments): nothing to index, real CPU per hit
+  "/admin", "/hesap",        // signed-in areas; they only redirect to the noindex login page
 ];
 
 export default function robots(): MetadataRoute.Robots {

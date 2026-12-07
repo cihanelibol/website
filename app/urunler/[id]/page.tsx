@@ -29,7 +29,7 @@ import { breadcrumbs, pageMetadata, productSchema, storeSchema } from "@/lib/seo
 import JsonLd from "@/components/JsonLd";
 import { productCategoryLinks } from "@/lib/guide-catalog";
 import { editorialDescription, getProductEditorial } from "@/lib/product-editorial";
-import { productDescription } from "@/lib/product-seo";
+import { displayProductName, productDescription, productMetaDescription } from "@/lib/product-seo";
 import { CATEGORY_CONTENT } from "@/lib/catalog-seo";
 import { PAYMENT_TEST_ID } from "@/lib/payment-test-product";
 import { SHIPPING } from "@/lib/shipping";
@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: { params: Params }) {
   const product = all.find((p) => p.id === Number(id));
   if (!product) notFound();
   const editorial = getProductEditorial(product);
-  return pageMetadata(`${product.name} | Gri Akvaryum`, editorial?.summary ?? productDescription(product), `/urunler/${product.id}`, product.images.find(i => i.is_primary)?.url ?? product.images[0]?.url);
+  return pageMetadata(`${displayProductName(product.name)} | Gri Akvaryum`, productMetaDescription(product, editorial?.summary), `/urunler/${product.id}`, product.images.find(i => i.is_primary)?.url ?? product.images[0]?.url);
 }
 
 function Stars({ value, size = "text-base" }: { value: number; size?: string }) {

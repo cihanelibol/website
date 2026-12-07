@@ -186,6 +186,9 @@ describe("robots.txt crawl budget", () => {
     }
     for (const url of ["/", "/urunler/3751205", "/rehber/su-testleri", "/kategori/yemler", "/sitemap.xml"]) expect(await blocked(url)).toBe(false);
   });
+  it("keeps crawlers out of endpoints and signed-in areas", async () => {
+    for (const url of ["/api/asistan", "/api/arama?q=x", "/admin", "/admin/siparisler", "/hesap"]) expect(await blocked(url)).toBe(true);
+  });
   it("blocks legacy stok=1 duplicates of canonical listings", async () => {
     expect(await blocked("/marka/seachem?stok=1")).toBe(true);
     expect(await blocked("/urunler?kategori=45088&marka=sobo&stok=1")).toBe(true);
@@ -212,5 +215,29 @@ describe("product page group content", () => {
     const { productGroupKeys } = await import("@/lib/catalog");
     expect(productGroupKeys(withCategories("Canlı", "Karides Ürünleri"))).toContain("baliklar-canlilar");
     expect(productGroupKeys(withCategories("Balık"))).toEqual(["baliklar-canlilar"]);
+  });
+});
+
+describe("product search snippets", () => {
+  it("capitalises all-lowercase catalogue names only", async () => {
+    const { displayProductName } = await import("@/lib/product-seo");
+    expect(displayProductName("sera axolotl wafers - 250 ml")).toBe("Sera Axolotl Wafers - 250 ml");
+    expect(displayProductName("ışık ünitesi")).toBe("Işık Ünitesi");
+    expect(displayProductName("sera biofibres - 40 gr ince")).toBe("Sera Biofibres - 40 gr İnce");
+    expect(displayProductName("EHEIM Substrat Pro 5l")).toBe("EHEIM Substrat Pro 5l");
+  });
+  it("adds verified price, stock and dispatch terms within 160 characters", async () => {
+    const { productMetaDescription } = await import("@/lib/product-seo");
+    const text = productMetaDescription(product, "Kısa ürün özeti");
+    expect(text).toContain("Kısa ürün özeti.");
+    expect(text).toMatch(/123,45.*stokta/);
+    expect(text).toContain("aynı gün kargo");
+    const long = productMetaDescription(product, "uzun ".repeat(80));
+    expect(long.length).toBeLessThanOrEqual(160);
+    expect(long).toContain("…");
+    const out = productMetaDescription({ ...product, stock_quantity: 0 });
+    expect(out).toContain("stokta yok");
+    expect(out).not.toContain("aynı gün kargo");
+    expect(productMetaDescription({ ...product, has_variations: true })).not.toContain("₺");
   });
 });
