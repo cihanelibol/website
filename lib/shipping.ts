@@ -7,6 +7,9 @@ export const SHIPPING = {
   policyPath: "/sozlesme/kargo-teslimat",
   summary: "Kargo 200 TL; ürünler toplamı 2.500 TL üzerindeki siparişlerde ücretsizdir.",
   dispatch: "Saat 15.00'e kadar verilen siparişler aynı gün kargoya verilir.",
+  // Merchant-confirmed 2026-12-07: parcels arrive within 3 days of dispatch.
+  transitDays: { min: 1, max: 3 },
+  transit: "Kargoya verilen siparişler en geç 3 gün içinde teslim edilir.",
 } as const;
 
 export function shippingFee(subtotal: number): number {

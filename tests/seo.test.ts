@@ -63,6 +63,7 @@ describe("safe and accurate structured data", () => {
     const policy = productSchema(product, { count: 0, average: 0 })?.offers?.hasMerchantReturnPolicy;
     expect(policy).toMatchObject({ applicableCountry: "TR", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 14, returnMethod: "https://schema.org/ReturnByMail" });
     expect(policy).not.toHaveProperty("returnFees");
+    expect(productSchema(product, { count: 0, average: 0 })?.offers?.shippingDetails.deliveryTime.transitTime).toMatchObject({ minValue: 1, maxValue: 3, unitCode: "DAY" });
     const fish: EtProduct = { ...product, categories: [{ id: 45000, name: "Canlı" }, { id: 45001, name: "Karides" }] };
     expect(offerReturnPolicy(fish).returnPolicyCategory).toBe("https://schema.org/MerchantReturnNotPermitted");
   });
@@ -107,7 +108,7 @@ describe("confirmed shipping terms", () => {
       const shipping = productSchema({ ...product, price_with_tax: subtotal }, { count: 0, average: 0 })?.offers?.shippingDetails;
       expect(shipping?.shippingRate.value).toBe(fee);
       expect(shipping?.deliveryTime.cutoffTime).toBe(SHIPPING.cutoffTime);
-      expect(shipping?.deliveryTime).not.toHaveProperty("transitTime");
+      expect(shipping?.deliveryTime.transitTime).toMatchObject({ minValue: SHIPPING.transitDays.min, maxValue: SHIPPING.transitDays.max });
     }
   });
 });

@@ -87,6 +87,7 @@ export function productSchema(product: EtProduct, rating: { count: number; avera
           deliveryTime: {
             "@type": "ShippingDeliveryTime", cutoffTime: SHIPPING.cutoffTime,
             handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" },
+            transitTime: { "@type": "QuantitativeValue", minValue: SHIPPING.transitDays.min, maxValue: SHIPPING.transitDays.max, unitCode: "DAY" },
           },
         },
       },

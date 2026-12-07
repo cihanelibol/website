@@ -14,7 +14,7 @@ export const maxDuration = 60;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [products, categories] = await Promise.all([getAllProducts(), getCategories()]);
   const staticPages: MetadataRoute.Sitemap = [
-    { url: `${BASE_URL}${SHIPPING.policyPath}`, lastModified: new Date("2026-11-14"), changeFrequency: "monthly" },
+    { url: `${BASE_URL}${SHIPPING.policyPath}`, lastModified: new Date("2026-12-07"), changeFrequency: "monthly" },
     {
       url: BASE_URL,
       changeFrequency: "weekly",

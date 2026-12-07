@@ -24,13 +24,13 @@ export const legalDocs: LegalDoc[] = [
   {
     slug: "kargo-teslimat",
     title: "Kargo ve Teslimat Koşulları",
-    updated: "2026-11-14",
+    updated: "2026-12-07",
     intro: SHIPPING.summary,
     blocks: [
       { type: "h2", title: "Kargo ücreti" },
       { type: "p", text: `${SHIPPING.summary} Eşik, KDV dahil ürünler toplamına göre hesaplanır; tam 2.500 TL tutarındaki siparişlerde kargo 200 TL'dir. Türkiye içi teslimatlar için geçerlidir.` },
       { type: "h2", title: "Kargoya teslim" },
-      { type: "p", text: `${SHIPPING.dispatch} Saatler Türkiye saatidir. Kargoya verilme zamanı, alıcıya teslim zamanı değildir; taşıma süresi teslimat adresine ve kargo firmasına göre değişir.` },
+      { type: "p", text: `${SHIPPING.dispatch} ${SHIPPING.transit} Saatler Türkiye saatidir.` },
       { type: "h2", title: "Mağazadan teslim ve canlılar" },
       { type: "p", text: "Mağazadan teslim için bizimle iletişime geçebilirsiniz. Canlı hayvanların taşıma koşulları ve teslim zamanı mağazayla ayrıca kararlaştırılır." },
     ],
