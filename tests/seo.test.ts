@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { catalogNoindex, catalogUrl, parseCatalogParams, CATEGORY_CONTENT } from "@/lib/catalog-seo";
-import { jsonLdString, productSchema, storeSchema } from "@/lib/seo";
+import { jsonLdString, offerReturnPolicy, productSchema, storeSchema } from "@/lib/seo";
 import { getArticle } from "@/lib/rehber";
 import type { EtProduct } from "@/lib/easytrade";
 import { productDescription, validatedGtin } from "@/lib/product-seo";
@@ -55,6 +55,13 @@ describe("safe and accurate structured data", () => {
     expect(schema).not.toHaveProperty("aggregateRating");
     expect(schema).not.toHaveProperty("gtin");
     expect(productSchema({ ...product, stock_quantity: 0 }, { count: 2, average: 4.5 })?.offers?.availability).toBe("https://schema.org/OutOfStock");
+  });
+  it("puts the published return terms on every offer, excluding live animals", () => {
+    const policy = productSchema(product, { count: 0, average: 0 })?.offers?.hasMerchantReturnPolicy;
+    expect(policy).toMatchObject({ applicableCountry: "TR", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 14, returnMethod: "https://schema.org/ReturnByMail" });
+    expect(policy).not.toHaveProperty("returnFees");
+    const fish: EtProduct = { ...product, categories: [{ id: 45000, name: "Canlı" }, { id: 45001, name: "Karides" }] };
+    expect(offerReturnPolicy(fish).returnPolicyCategory).toBe("https://schema.org/MerchantReturnNotPermitted");
   });
   it("never invents prices for variants or unsupported currency", () => {
     expect(productSchema({ ...product, has_variations: true }, { count: 0, average: 0 })).toBeNull();

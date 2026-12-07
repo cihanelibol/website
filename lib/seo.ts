@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { EtProduct } from "./easytrade";
-import { BRANDS, productMatchesBrand } from "./catalog";
+import { BRANDS, productGroupKeys, productMatchesBrand } from "./catalog";
 import { CONTACT, SITE_URL } from "./site";
 import { productDescription, validatedGtin } from "./product-seo";
 import { SHIPPING, shippingFee } from "./shipping";
@@ -26,6 +26,8 @@ export const storeSchema = {
   name: CONTACT.name, url: SITE_URL, telephone: CONTACT.phoneHref.replace("tel:", ""),
   image: absoluteUrl("/images/store-hero/magaza-3.webp"), logo: absoluteUrl("/logo-mark.png"),
   address: { "@type": "PostalAddress", streetAddress: "Rüstem Paşa Mah. Tahmis Sk. Çiçekçiler Sitesi No:2 C Blok No:13", addressLocality: "Fatih", addressRegion: "İstanbul", postalCode: "34112", addressCountry: "TR" },
+  // Coordinates of the Google Maps business pin (CONTACT.mapsEmbedUrl).
+  geo: { "@type": "GeoCoordinates", latitude: 41.0164875, longitude: 28.9711652 },
   hasMap: CONTACT.mapsUrl,
   // Google's Organization-level "Option B" accepts a policy URL without inventing fees.
   hasMerchantReturnPolicy: {
@@ -34,6 +36,19 @@ export const storeSchema = {
   },
   openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "08:00", closes: "19:00" }],
 };
+
+// Offer-level copy of the published distance-sales terms (lib/legal.ts §4–5): 14-day withdrawal by
+// mail in Türkiye, live animals excluded. Fees stay out: the contract does not state who pays return postage.
+export function offerReturnPolicy(product: EtProduct) {
+  const merchantReturnLink = absoluteUrl("/sozlesme/mesafeli-satis");
+  if (productGroupKeys(product).includes("baliklar-canlilar"))
+    return { "@type": "MerchantReturnPolicy", applicableCountry: SHIPPING.country, returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted", merchantReturnLink };
+  return {
+    "@type": "MerchantReturnPolicy", applicableCountry: SHIPPING.country,
+    returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 14,
+    returnMethod: "https://schema.org/ReturnByMail", merchantReturnLink,
+  };
+}
 
 // Emit only verified catalogue fields and the same approved reviews shown on the page.
 export function productSchema(product: EtProduct, rating: { count: number; average: number }, reviews: Review[] = []) {
@@ -56,6 +71,7 @@ export function productSchema(product: EtProduct, rating: { count: number; avera
     ...(hasOffer ? {
       offers: {
         "@type": "Offer", url, price: product.price_with_tax.toFixed(2), priceCurrency: "TRY", availability: `https://schema.org/${product.stock_quantity > 0 ? "InStock" : "OutOfStock"}`, seller: { "@id": `${SITE_URL}/#store` },
+        hasMerchantReturnPolicy: offerReturnPolicy(product),
         shippingDetails: {
           "@type": "OfferShippingDetails",
           shippingDestination: { "@type": "DefinedRegion", addressCountry: SHIPPING.country },

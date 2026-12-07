@@ -6,7 +6,7 @@ import JsonLd from "@/components/JsonLd";
 import { CONTACT } from "@/lib/site";
 import { breadcrumbs, pageMetadata, storeSchema } from "@/lib/seo";
 
-export const metadata = pageMetadata("Eminönü Akvaryum Mağazası | Gri Akvaryum, Fatih", "Eminönü Çiçekçiler Sitesi'ndeki Gri Akvaryum & Balık Galerisi'ni ziyaret edin. Mağaza adresi, çalışma saatleri, yol tarifi, telefon ve akvaryum ürünleri.", "/magaza/eminonu");
+export const metadata = pageMetadata("Eminönü Akvaryumcular ve Petshop Bölgesinde | Gri Akvaryum", "Mısır Çarşısı arkasında, Tahmis Sokak'taki akvaryumcular bölgesinde Gri Akvaryum & Balık Galerisi: adres, her gün 08:00–19:00 çalışma saatleri, yol tarifi, telefon ve WhatsApp.", "/magaza/eminonu");
 
 export default function StorePage() {
   return <>
@@ -17,7 +17,7 @@ export default function StorePage() {
       <div className="grid gap-8 lg:grid-cols-2">
         <section>
           <h1 className="font-display text-3xl font-bold sm:text-4xl">Eminönü’nde akvaryum ve balık dünyası</h1>
-          <p className="mt-5 text-lg leading-relaxed text-muted">Gri Akvaryum &amp; Balık Galerisi, İstanbul Fatih’te, Eminönü Çiçekçiler Sitesi’nde. Balıkları yerinde görün; akvaryum, yem, filtre ve bakım ürünlerini ihtiyacınıza göre birlikte değerlendirelim.</p>
+          <p className="mt-5 text-lg leading-relaxed text-muted">Gri Akvaryum &amp; Balık Galerisi, İstanbul Fatih’te, Eminönü Çiçekçiler Sitesi’nde; Mısır Çarşısı’nın arkasında, akvaryumcu ve petshopların bulunduğu Tahmis Sokak’tayız. Balıkları yerinde görün; akvaryum, yem, filtre ve bakım ürünlerini ihtiyacınıza göre birlikte değerlendirelim.</p>
           <h2 className="mt-8 text-xl font-semibold">Mağazamıza ulaşın</h2>
           <address className="mt-3 not-italic leading-relaxed">{CONTACT.address}</address>
           <p className="mt-3">Çalışma saatleri: {CONTACT.hours}</p>
