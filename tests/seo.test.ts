@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { catalogNoindex, catalogUrl, parseCatalogParams, CATEGORY_CONTENT } from "@/lib/catalog-seo";
-import { jsonLdString, offerReturnPolicy, productSchema, storeSchema } from "@/lib/seo";
+import { jsonLdString, offerReturnPolicy, productSchema, storeSchema, websiteSchema } from "@/lib/seo";
 import { getArticle } from "@/lib/rehber";
 import type { EtProduct } from "@/lib/easytrade";
 import { productDescription, validatedGtin } from "@/lib/product-seo";
@@ -42,6 +42,9 @@ describe("safe and accurate structured data", () => {
   it("links the merchant's published return policy without inventing fees", () => {
     expect(storeSchema.hasMerchantReturnPolicy.merchantReturnLink).toBe("https://griakvaryum.com/sozlesme/mesafeli-satis");
     expect(storeSchema.hasMerchantReturnPolicy).not.toHaveProperty("returnFees");
+  });
+  it("names the site for Google's site-name display", () => {
+    expect(websiteSchema).toMatchObject({ "@type": "WebSite", name: "Gri Akvaryum", url: "https://griakvaryum.com/" });
   });
   it("cannot terminate an HTML script with catalogue text", () => {
     const encoded = jsonLdString({ name: "</script><script>alert(1)</script>" });
@@ -181,6 +184,10 @@ describe("robots.txt crawl budget", () => {
       expect(await blocked(catalogUrl(f))).toBe(false);
     }
     for (const url of ["/", "/urunler/3751205", "/rehber/su-testleri", "/kategori/yemler", "/sitemap.xml"]) expect(await blocked(url)).toBe(false);
+  });
+  it("blocks legacy stok=1 duplicates of canonical listings", async () => {
+    expect(await blocked("/marka/seachem?stok=1")).toBe(true);
+    expect(await blocked("/urunler?kategori=45088&marka=sobo&stok=1")).toBe(true);
   });
   it("blocks the noindex filter variants", async () => {
     const variants = [{ q: "filtre" }, { grup: "filtreler", q: "x" }, { stok: false }, { kategori: 45090, stok: false, sayfa: 2 }, { sirala: "price_asc" }, { marka: "eheim", sirala: "price_desc" },

@@ -16,6 +16,7 @@ import {
 } from "@/lib/easytrade";
 import {
   BRANDS,
+  productGroupKeys,
   productMatchesBrand,
   relatedArticleSlugs,
   usageSections,
@@ -29,10 +30,19 @@ import JsonLd from "@/components/JsonLd";
 import { productCategoryLinks } from "@/lib/guide-catalog";
 import { editorialDescription, getProductEditorial } from "@/lib/product-editorial";
 import { productDescription } from "@/lib/product-seo";
+import { CATEGORY_CONTENT } from "@/lib/catalog-seo";
 import { PAYMENT_TEST_ID } from "@/lib/payment-test-product";
 import { SHIPPING } from "@/lib/shipping";
 
 type Params = Promise<{ id: string }>;
+
+/** The indexable category landing page a product belongs to, used for the visible and structured breadcrumb. */
+function productCrumb(product: EtProduct): { name: string; path: string } | undefined {
+  const key = productGroupKeys(product).find(k => Object.hasOwn(CATEGORY_CONTENT, k));
+  if (key) return { name: CATEGORY_CONTENT[key].title, path: `/kategori/${key}` };
+  const c = product.categories.at(-1);
+  return c ? { name: c.name, path: `/urunler?kategori=${c.id}` } : undefined;
+}
 
 // Soğuk önbellekte katalog çekimi uzun sürebilir — Vercel süre limiti yükseltildi
 export const maxDuration = 60;
@@ -78,6 +88,7 @@ export default async function ProductDetailPage({
   const inStock = product.stock_quantity > 0;
   const lowStock = inStock && product.stock_quantity <= 5;
   const brand = BRANDS.find((b) => productMatchesBrand(product, b));
+  const crumb = productCrumb(product);
   const images = [...product.images]
     .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)
     .map((i) => i.url);
@@ -113,7 +124,7 @@ export default async function ProductDetailPage({
       <JsonLd data={[
         storeSchema,
         product.id !== PAYMENT_TEST_ID && productSchema({ ...product, description }, { count: reviewCount, average }, reviews),
-        breadcrumbs([{ name: "Ana Sayfa", path: "/" }, { name: "Ürünler", path: "/urunler" }, { name: product.name, path: `/urunler/${product.id}` }]),
+        breadcrumbs([{ name: "Ana Sayfa", path: "/" }, { name: "Ürünler", path: "/urunler" }, ...(crumb ? [crumb] : []), { name: product.name, path: `/urunler/${product.id}` }]),
       ].filter(Boolean)} />
       {/* Üye denetim kaydı: ürün görüntüleme olayı */}
       <ActivityPing productId={product.id} productName={product.name} price={product.price_with_tax} />
@@ -127,14 +138,11 @@ export default async function ProductDetailPage({
           <Link href="/urunler" className="hover:text-cyan-300">
             Ürünler
           </Link>
-          {product.categories[0] && (
+          {crumb && (
             <>
               {" / "}
-              <Link
-                href={`/urunler?kategori=${product.categories[0].id}`}
-                className="hover:text-cyan-300"
-              >
-                {product.categories[0].name}
+              <Link href={crumb.path} className="hover:text-cyan-300">
+                {crumb.name}
               </Link>
             </>
           )}

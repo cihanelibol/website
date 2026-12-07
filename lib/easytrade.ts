@@ -122,7 +122,22 @@ export async function getProducts(opts: {
 // Her sayfa URL'i bellek önbelleğinde 4 dk tutulur; sonraki isteklerde ağa çıkılmaz.
 const ALL_PER_PAGE = 48;
 
-export async function getAllProducts(fresh = false): Promise<EtProduct[]> {
+// Birleştirilmiş + görsel eşlemesi yapılmış katalog da aynı TTL ile tutulur: her sayfa render'ında
+// ~1.200 ürünü yeniden birleştirip görsel URL'lerini ayrıştırmak, Fluid Active CPU kotasını tüketiyordu.
+let allProductsCache: { at: number; value: Promise<EtProduct[]> } | undefined;
+
+export function getAllProducts(fresh = false): Promise<EtProduct[]> {
+  if (fresh) return loadAllProducts(true);
+  const now = Date.now();
+  if (allProductsCache && now - allProductsCache.at < MEMORY_TTL_MS) return allProductsCache.value;
+  const value = loadAllProducts(false);
+  const entry = { at: now, value };
+  allProductsCache = entry;
+  value.catch(() => { if (allProductsCache === entry) allProductsCache = undefined; });
+  return value;
+}
+
+async function loadAllProducts(fresh: boolean): Promise<EtProduct[]> {
   const first = productsResponse(await etFetch(
     `/products?per_page=${ALL_PER_PAGE}&page=1`, fresh
   ));

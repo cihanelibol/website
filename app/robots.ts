@@ -9,7 +9,7 @@ import { SITE_URL } from "@/lib/site";
  */
 export const CRAWL_DISALLOW = [
   "/*?q=", "/*&q=",          // site search
-  "/*stok=0",                // "show out-of-stock" toggle
+  "/*stok=",                 // stock toggle: stok=0 is noindex, stok=1 is the default and never in canonical URLs
   "/*sirala=",               // price sorting
   "/kategori/*marka=",       // brand inside a category landing page
   "/urunler?*marka=",        // brand combined with a category or group

@@ -21,6 +21,13 @@ export function breadcrumbs(items: { name: string; path: string }[]) {
   return { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items.map((item, i) => ({ "@type": "ListItem", position: i + 1, name: item.name, item: absoluteUrl(item.path) })) };
 }
 
+// Tells Google which name to show as the site name in results (instead of the domain).
+export const websiteSchema = {
+  "@context": "https://schema.org", "@type": "WebSite", "@id": `${SITE_URL}/#website`,
+  name: "Gri Akvaryum", alternateName: ["Gri Akvaryum & Balık Galerisi", "griakvaryum.com"],
+  url: `${SITE_URL}/`, inLanguage: "tr-TR", publisher: { "@id": `${SITE_URL}/#store` },
+};
+
 export const storeSchema = {
   "@context": "https://schema.org", "@type": "PetStore", "@id": `${SITE_URL}/#store`,
   name: CONTACT.name, url: SITE_URL, telephone: CONTACT.phoneHref.replace("tel:", ""),

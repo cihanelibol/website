@@ -10,7 +10,7 @@ import ProductCard from "@/components/ProductCard";
 import { getCategories, getAllProducts } from "@/lib/easytrade";
 import { buildCategoryGroups } from "@/lib/catalog";
 import { CONTACT } from "@/lib/site";
-import { pageMetadata, storeSchema } from "@/lib/seo";
+import { pageMetadata, storeSchema, websiteSchema } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 
 export const metadata = pageMetadata(
@@ -63,7 +63,7 @@ export default async function Home() {
   return (
     <>
       <Navbar />
-      <JsonLd data={storeSchema} />
+      <JsonLd data={[websiteSchema, storeSchema]} />
       <main id="main-content" className="store-home">
         <h1 className="sr-only">Eminönü’nde akvaryum, balık ve ekipman mağazası</h1>
         <StoreVisitDrawer />
