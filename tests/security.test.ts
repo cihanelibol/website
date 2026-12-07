@@ -134,8 +134,9 @@ describe("authorization and MFA", () => {
     await setSessionCookies(await user());
     for (const read of [getAdminMembers, getAllOrders, getActivities]) await expect(read()).rejects.toThrow("REDIRECT");
   });
-  it("requires MFA and rejects reusing the same TOTP", async () => {
-    await admin(); expect(await getAdminUser()).toBeUndefined();
+  // Admin access is role-based since 83d4995 (MFA optional); enrolled MFA must still resist replay.
+  it("rejects reusing the same TOTP or recovery code", async () => {
+    await admin(); expect(await getAdminUser()).toBeTruthy();
     const setup = await beginMfa();
     const generator = new TOTP({ secret: Secret.fromBase32(setup.secret), digits: 6, period: 30 });
     const code = generator.generate(); const recovery = await completeMfa(code);
@@ -157,7 +158,7 @@ describe("authorization and MFA", () => {
     await moderateReview(review.id, "approved"); expect(await getReviews(1)).toHaveLength(1);
     await moderateReview(review.id, "rejected"); expect(await getReviews(1)).toEqual([]);
   });
-  it("separates delivery and payment; requires exact amount and fresh MFA for manual records", async () => {
+  it("separates delivery and payment; requires exact amount and an admin role for manual records", async () => {
     const a = await admin(); const setup = await beginMfa(); await completeMfa(new TOTP({ secret: Secret.fromBase32(setup.secret) }).generate());
     const { order } = await reserveOrder({ userId: a.id, customerName: "Test", email: a.email, phone: "05555555555", addressText: "Test address", items: [], total: 10, paymentMethod: "iyzico-bekliyor", paymentStatus: "beklemede" }, "payment-request", "payload");
     await markOrderSubmission(order.id, "unknown");
@@ -172,8 +173,8 @@ describe("authorization and MFA", () => {
     for (const status of ["hazirlaniyor", "kargoda", "teslim-edildi"] as const) await updateOrderStatus(order.id, status, { cargo: { firma: "Test", takipNo: "TEST-123" } });
     expect((await getAllOrders())[0].paymentStatus).toBe("odendi");
     expect((await getOrdersByUser(a.id))[0]).not.toHaveProperty("paymentEvidence");
-    await updateJson<User[], void>("users.json", [], users => { users[0].sessions![0].mfaAt = Date.now() - 6 * 60_000; return { value: users, result: undefined }; });
-    await expect(reconcileOrder(order.id, "external-1", "Verified provider record")).rejects.toThrow("doğrulamayı");
+    await updateJson<User[], void>("users.json", [], users => { users[0].role = "customer"; return { value: users, result: undefined }; });
+    await expect(reconcileOrder(order.id, "external-1", "Verified provider record")).rejects.toThrow("yönetici");
   });
 });
 describe("integrity and output", () => {

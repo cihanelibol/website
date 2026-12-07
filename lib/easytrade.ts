@@ -67,8 +67,8 @@ const MEMORY_TTL_MS = REVALIDATE_SECONDS * 1000;
 const MEMORY_MAX_ENTRIES = 300;
 const memoryCache = new Map<string, { at: number; value: Promise<unknown> }>();
 
-async function etFetchNetwork(path: string): Promise<unknown> {
-  const res = await fetch(catalogUrl(path), {
+async function etFetchNetwork(url: string, path: string): Promise<unknown> {
+  const res = await fetch(url, {
     headers: {
       Accept: "application/json",
       "X-Requested-With": "XMLHttpRequest",
@@ -84,15 +84,17 @@ async function etFetchNetwork(path: string): Promise<unknown> {
 }
 
 async function etFetch(path: string, fresh = false): Promise<unknown> {
-  if (fresh) return etFetchNetwork(path);
+  // Anahtar tam URL: katalog slug'ı her çağrıda doğrulanır ve farklı kataloglar karışmaz.
+  const url = catalogUrl(path);
+  if (fresh) return etFetchNetwork(url, path);
   const now = Date.now();
-  const hit = memoryCache.get(path);
+  const hit = memoryCache.get(url);
   if (hit && now - hit.at < MEMORY_TTL_MS) return hit.value;
-  const value = etFetchNetwork(path);
-  memoryCache.delete(path);
-  memoryCache.set(path, { at: now, value });
+  const value = etFetchNetwork(url, path);
+  memoryCache.delete(url);
+  memoryCache.set(url, { at: now, value });
   // Hatalı yanıtı önbellekte tutma
-  value.catch(() => { if (memoryCache.get(path)?.value === value) memoryCache.delete(path); });
+  value.catch(() => { if (memoryCache.get(url)?.value === value) memoryCache.delete(url); });
   while (memoryCache.size > MEMORY_MAX_ENTRIES) {
     const oldest = memoryCache.keys().next().value;
     if (oldest === undefined) break;
