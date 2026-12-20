@@ -36,10 +36,7 @@ export default function ProductCard({ product, headingLevel = 3, eager = false }
         <ProductQuickView product={product} />
       </div>
       <div className="store-product-body">
-        <div className="store-card-meta">
-          <p className="store-product-category">{brand}</p>
-          {discount?.preview && <span>Örnek indirim</span>}
-        </div>
+        <p className="store-product-category">{brand}</p>
         <Link href={`/urunler/${product.id}`}>
           <Heading>{displayProductName(product.name)}</Heading>
         </Link>
