@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import AppIcon from "@/components/AppIcon";
 
 const sections = [
@@ -42,7 +42,25 @@ function Icon({ name }: { name: string }) {
     <AppIcon name={name} size={21} />
   );
 }
+const preference = "gri-admin-expanded";
+function subscribe(update: () => void) {
+  window.addEventListener(preference, update);
+  window.addEventListener("storage", update);
+  return () => {
+    window.removeEventListener(preference, update);
+    window.removeEventListener("storage", update);
+  };
+}
+let fallback: boolean | undefined;
+function isExpanded() {
+  try {
+    return localStorage.getItem(preference) !== "no";
+  } catch {
+    return fallback ?? true;
+  }
+}
 export default function AdminNav({ name }: { name: string }) {
+  const expanded = useSyncExternalStore(subscribe, isExpanded, () => true);
   const path = usePathname();
   const slug = path.split("/")[2] ?? "";
   const current = sections.find((s) => s[0] === slug) ?? sections[0];
@@ -63,11 +81,44 @@ export default function AdminNav({ name }: { name: string }) {
   ));
   return (
     <>
-      <aside className="rail">
-        <Link href="/admin" className="brand-mark" aria-label="Gri Akvaryum">
-          <AppIcon name="fish" size={34} />
-        </Link>
-        <nav aria-label="Yönetim">{nav}</nav>
+      <aside className="rail" data-expanded={expanded}>
+        <div className="rail-head">
+          <Link href="/admin" className="brand-mark" aria-label="Gri Akvaryum">
+            <AppIcon name="fish" size={34} />
+            <span>Gri Akvaryum</span>
+          </Link>
+          <button
+            type="button"
+            className="rail-switch"
+            aria-expanded={expanded}
+            aria-controls="desk-navigation"
+            aria-label={expanded ? "Menüyü daralt" : "Menüyü genişlet"}
+            title={expanded ? "Menüyü daralt" : "Menüyü genişlet"}
+            onClick={() => {
+              try {
+                localStorage.setItem(preference, expanded ? "no" : "yes");
+              } catch {
+                fallback = !expanded;
+              }
+              window.dispatchEvent(new Event(preference));
+            }}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              stroke="currentColor"
+              fill="none"
+              strokeWidth="2"
+            >
+              <path d="m15 6-6 6 6 6" />
+            </svg>
+          </button>
+        </div>
+        <nav id="desk-navigation" aria-label="Yönetim">
+          {nav}
+        </nav>
         <Link className="avatar" aria-label="Hesabım" href="/hesap" title={name}>
           {first?.[0]?.toLocaleUpperCase("tr-TR") || "G"}
         </Link>

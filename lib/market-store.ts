@@ -11,7 +11,7 @@ export async function record(listing: Listing, quote?: Quote, failed = false, at
   return updateJson<Listing[], void>(file, seeds, (value) => {
     let row = value.find((x) => x.id === listing.id && x.url === listing.url);
     if (!row) {
-      if (failed || value.length >= 600) throw new Error("Listing unavailable");
+      if (value.length >= 10000) throw new Error("Listing unavailable");
       row = { ...listing, history: [] };
       value.push(row);
     }
@@ -34,7 +34,10 @@ export async function checkListing(row: Listing, product: { barcode: string | nu
       redirect: "error",
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
-      headers: { Accept: "text/html", "User-Agent": "GriAkvaryumPriceMonitor/1.0" },
+      headers: {
+        Accept: "text/html",
+        "User-Agent": "GriAkvaryumPriceMonitor/1.0 (+https://griakvaryum.com/iletisim)",
+      },
     });
     if (response.ok && response.body && response.headers.get("content-type")?.includes("text/html")) {
       const reader = response.body.getReader(),

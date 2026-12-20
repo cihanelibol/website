@@ -1,3 +1,6 @@
+import Catalog from "./Catalog";
+import { matchOffers, origin } from "@/lib/teleskop";
+import { petIndex } from "@/lib/teleskop-store";
 import Image from "next/image";
 import { primaryImage } from "@/lib/product-display";
 import { Stat, Ring } from "../Widgets";
@@ -17,47 +20,43 @@ const date = (t: number) =>
 export default async function Market({ searchParams }: Query) {
   await requireAdmin();
   const q = await searchParams;
-  const [all, products, history] = await Promise.all([
+  const [manual, products, index] = await Promise.all([
     listings(),
     getAllProducts().catch(() => null),
-    readJson<Record<string, Snapshot>>("stock-history.json", {}),
+    petIndex(),
   ]);
   const catalog = new Map(products?.map((p) => [p.id, p]));
-  const id = Number(q.id) || all[0]?.id;
+  const all = matchOffers(products ?? [], index, manual);
+  const id = Number(q.id);
+  if (!Number.isSafeInteger(id) || id < 1)
+    return (
+      <>
+        {!products && <p className="warn">Gri Akvaryum kataloğu alınamadı.</p>}
+        <Catalog all={all} catalog={catalog} index={index} q={q} />
+      </>
+    );
+  const history = await readJson<Record<string, Snapshot>>("stock-history.json", {});
   const p = catalog.get(id);
   const photo = p ? primaryImage(p) : null;
   const rows = all.filter((x) => x.id === id);
   const prices = rows.filter((x) => comparable(x, p?.barcode ?? null)).map((x) => x.history[0].price);
   const mid = median(prices);
-  const query = typeof q.ara === "string" ? q.ara.trim().toLocaleLowerCase("tr-TR") : "";
-  const matches = query
-    ? products
-        ?.filter((p) => p.name.toLocaleLowerCase("tr-TR").includes(query) || p.barcode === query)
-        .slice(0, 12)
-    : [];
-  const url = (id: number) => "/admin/rakipler?id=" + id;
   return (
     <>
-      {query && (
-        <section className="panel">
-          <h2 className="section-title">“{query}” için sonuçlar</h2>
-          {matches?.map((x) => (
-            <Link key={x.id} className="line jump" href={url(x.id)}>
-              {x.name}
-            </Link>
-          ))}
-          {!matches?.length && "Ürün bulunamadı."}
-        </section>
-      )}
-      <div className="track-list">
-        <span>Takipte</span>
-        {[...new Set(all.map((x) => x.id))].map((n) => (
-          <Link key={n} href={url(n)} aria-current={id === n ? "true" : undefined}>
-            {catalog.get(n)?.name ??
-              { 3751296: "Sera ImmunPro Mini 250 ml", 3631840: "Seachem Prime 250 ml" }[n] ??
-              "#" + n}
-          </Link>
-        ))}
+      <div className="desk-bar">
+        <Link className="jump" href="/admin/rakipler">
+          ← Tüm ürünler
+        </Link>
+        {p && (
+          <a
+            className="jump"
+            target="_blank"
+            rel="noreferrer"
+            href={origin + "/arama?q=" + encodeURIComponent(p.barcode || p.name)}
+          >
+            Teleskop Pet’te ara ↗
+          </a>
+        )}
       </div>
       {!p && <p className="note my-5">Güncel ürün bilgisi alınamadı. Karşılaştırma beklemede.</p>}
       {q.durum && (
@@ -147,9 +146,9 @@ export default async function Market({ searchParams }: Query) {
                     {new URL(row.url).hostname.replace(/^www\./, "")[0].toLocaleUpperCase("tr-TR")}
                   </span>
                   <a className="jump flex-1" href={row.url} rel="noreferrer" target="_blank">
-                    {new URL(row.url).hostname} ↗
+                    {new URL(row.url).origin === origin ? "Teleskop Pet" : new URL(row.url).hostname} ↗
                   </a>
-                  <strong>{latest ? money(latest.price) : "—"}</strong>
+                  <strong>{latest?.price ? money(latest.price) : "—"}</strong>
                   <span className={ok ? "pill" : "pill neutral"}>
                     {row.failed
                       ? "Doğrulanamadı"
@@ -183,7 +182,9 @@ export default async function Market({ searchParams }: Query) {
                     </summary>
                     {row.history.map((x) => (
                       <p key={x.at}>
-                        {date(x.at)} · Biz {money(x.own)} · Rakip {money(x.price)}{" "}
+                        {date(x.at)}
+                        {x.own !== undefined ? " · Biz " + money(x.own) : ""} · Rakip{" "}
+                        {x.price ? money(x.price) : "Fiyat yok"}{" "}
                         {x.shipping !== undefined ? " · Kargoyla " + money(x.price + x.shipping) : ""} ·{" "}
                         {x.stock ? "Stokta" : "Stok yok"}
                       </p>

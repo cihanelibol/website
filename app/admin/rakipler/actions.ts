@@ -1,4 +1,7 @@
 "use server";
+import { petIndex, syncPetBatch } from "@/lib/teleskop-store";
+import { origin } from "@/lib/teleskop";
+
 import { redirect } from "next/navigation";
 import { requireFreshAdmin } from "@/lib/auth";
 import { guardRate } from "@/lib/security";
@@ -16,7 +19,9 @@ export async function saveQuote(form: FormData) {
     const p = await getProduct(id);
     if (!p?.barcode || p.id !== id) throw Error();
     if (form.get("mode") === "check") {
-      const row = (await listings()).find((x) => x.id === id && x.url === url.href);
+      let row = (await listings()).find((x) => x.id === id && x.url === url.href);
+      if (!row && url.origin === origin && (await petIndex()).items[url.href]?.barcode === p.barcode)
+        row = { id, barcode: p.barcode, url: url.href, history: [] };
       if (!row) throw Error();
       status = (await checkListing(row, p)) ? "ok" : "belirsiz";
     } else {
@@ -43,4 +48,10 @@ export async function saveQuote(form: FormData) {
     }
   } catch {}
   redirect("/admin/rakipler?id=" + id + "&durum=" + status);
+}
+
+export async function runCatalogBatch() {
+  const admin = await requireFreshAdmin();
+  await guardRate("market-catalog", 8, 60, admin.id);
+  return syncPetBatch();
 }

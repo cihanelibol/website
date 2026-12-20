@@ -1,7 +1,9 @@
+import { petIndex } from "@/lib/teleskop-store";
+import { matchOffers, emptyIndex } from "@/lib/teleskop";
 import { Stat, Ring } from "./Widgets";
 import SalesChart from "./SalesChart";
 import { listings } from "@/lib/market-store";
-import { comparable } from "@/lib/market";
+import { comparable, fresh } from "@/lib/market";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -16,17 +18,19 @@ import { orderGroup, GROUP_LABELS } from "./order-groups";
 import Live from "./Live";
 import { counters, Ranking, type Query } from "./reports";
 async function Opportunities({ week }: { week: ReturnType<typeof sales> }) {
-  const [{ traffic, offline }, products, offers] = await Promise.all([
+  const [{ traffic, offline }, products, manual, index] = await Promise.all([
     counters([...week.daily.keys()]),
     getAllProducts().catch(() => null),
     listings().catch(() => []),
+    petIndex().catch(emptyIndex),
   ]);
   const rows = productRows(week, traffic, products ?? []);
   const catalogue = new Map(products?.map((p) => [p.id, p]));
-  const cuts = offers.filter(
+  const cuts = matchOffers(products ?? [], index, manual).filter(
     (r) =>
       comparable(r, catalogue.get(r.id)?.barcode ?? null) &&
       r.history[1]?.stock &&
+      fresh(r.history[0].changedAt ?? r.history[0].at, 7 * 24) &&
       r.history[0].price < r.history[1].price,
   );
   const urgent = rows.filter((r) => r.advice).slice(0, 4);

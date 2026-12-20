@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "schedules": {
+    "teleskop-monitor": {
+      "schedule": "*/5 * * * *",
+      "path": "/api/internal/market?source=teleskop",
+      "requestMethod": "POST"
+    },
     "market-monitor": {
       "schedule": "30 3 * * *",
       "path": "/api/internal/market",

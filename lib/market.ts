@@ -4,7 +4,8 @@ export type Quote = {
   stock: boolean;
   shipping?: number;
   manual?: boolean;
-  own: number;
+  own?: number;
+  changedAt?: number;
 };
 export type Listing = {
   id: number;
@@ -56,7 +57,7 @@ export const seeds: Listing[] = [
     history: [],
   },
 ];
-const allowed = new Set(seeds.map((x) => new URL(x.url).hostname));
+const allowed = new Set([...seeds.map((x) => new URL(x.url).hostname), "teleskoppet.com"]);
 export function secureUrl(input: string) {
   try {
     const u = new URL(input);
@@ -77,16 +78,12 @@ export function automatic(input: string) {
   const u = secureUrl(input);
   return !!u && allowed.has(u.hostname);
 }
+export function fresh(at: number, hours = 72, now = Date.now()) {
+  return at <= now && now - at <= hours * 3600000;
+}
 export function comparable(row: Listing, barcode: string | null, now = Date.now()) {
   const q = row.history[0];
-  return !!(
-    barcode &&
-    barcode === row.barcode &&
-    !row.failed &&
-    q?.stock &&
-    q.at <= now &&
-    now - q.at <= 72 * 3600000
-  );
+  return !!(barcode && barcode === row.barcode && !row.failed && q?.stock && q.price > 0 && fresh(q.at, 72, now));
 }
 export function median(prices: number[]) {
   const sorted = [...prices].sort((a, b) => a - b);

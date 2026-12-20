@@ -1,0 +1,2 @@
+# Install as root:root 0644 at /etc/cron.d/gri-teleskop on the Oracle host.
+*/5 * * * * root /usr/bin/flock -n /run/gri-teleskop.lock /bin/sh /etc/griakvaryum/teleskop.sh

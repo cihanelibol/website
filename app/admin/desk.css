@@ -875,4 +875,237 @@ body:has(.desk) .store-topbar {
       min-width: 0;
     }
   }
+
+  .rail-head {
+    height: 54px;
+    display: flex;
+    align-items: center;
+    position: relative;
+    width: 100%;
+    justify-content: center;
+  }
+  .rail-switch {
+    position: absolute;
+    right: -11px;
+    top: 14px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #fff;
+    border: 1px solid var(--rule);
+    color: var(--ink);
+  }
+  .rail-switch:hover {
+    background: #dce8df;
+  }
+  .rail[data-expanded="false"] .rail-switch svg {
+    transform: rotate(180deg);
+  }
+  .rail[data-expanded="false"] .brand-mark span {
+    display: none;
+  }
+  @media (min-width: 801px) {
+    &:has(.rail[data-expanded="true"]) {
+      grid-template-columns: 212px minmax(0, 1fr);
+    }
+    .rail[data-expanded="true"] {
+      .rail-head {
+        justify-content: start;
+      }
+      .brand-mark {
+        transform: none;
+        width: auto;
+        display: flex;
+        gap: 10px;
+        font-weight: 650;
+        font-size: 17px;
+      }
+      .rail-switch {
+        right: 0;
+      }
+      nav {
+        width: 100%;
+        border-radius: 26px;
+        padding: 10px;
+      }
+      nav a {
+        width: 100%;
+        border-radius: 17px;
+        display: flex;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 0 14px;
+      }
+      nav a span {
+        visibility: visible;
+        position: static;
+        padding: 0;
+        background: transparent;
+        color: inherit;
+        font-weight: 550;
+        font-size: 14px;
+      }
+      .avatar {
+        align-self: flex-start;
+        margin-left: 10px;
+      }
+    }
+  }
+  @media (min-width: 801px) and (max-width: 1170px) {
+    &:has(.rail[data-expanded="true"]) {
+      grid-template-columns: 185px minmax(0, 1fr);
+      column-gap: 17px;
+      .split.wide,
+      .split.lower {
+        grid-template-columns: 100%;
+      }
+      .metrics {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .stat {
+        padding: 13px;
+      }
+      .stat-top {
+        flex-direction: column;
+        align-items: start;
+      }
+      .desk-search {
+        width: 220px;
+      }
+      .welcome p {
+        display: none;
+      }
+      .desk-top {
+        flex-wrap: wrap;
+      }
+      .brand-mark {
+        font-size: 15px;
+      }
+      .donut {
+        max-width: 200px;
+      }
+    }
+  }
+  .watchlist .period {
+    background: #f3f4f1;
+  }
+  .watch-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 22px 0 12px;
+  }
+  .watch-tools input {
+    flex: 1;
+    min-width: 160px;
+  }
+  .watchlist .report td {
+    font-size: 14px;
+  }
+  .watchlist .report .note {
+    font-size: 12px;
+  }
+  .watchlist .report details summary {
+    list-style: none;
+  }
+  .watchlist .report details[open] p {
+    white-space: normal;
+    min-width: 140px;
+  }
+  .watchlist .report th:first-child {
+    width: 42%;
+  }
+  @media (max-width: 670px) {
+    .watchlist .period a {
+      font-size: 12px;
+      padding: 7px 10px;
+    }
+    .watch-tools .field {
+      width: 100%;
+    }
+    .watchlist .report :is(th, td):first-child {
+      min-width: 125px;
+      max-width: 140px;
+    }
+  }
+
+  @media (max-width: 670px) {
+    .watchlist .flow {
+      overflow: visible;
+    }
+    .watchlist .report,
+    .watchlist .report tbody {
+      display: block;
+    }
+    .watchlist .report thead {
+      display: block;
+    }
+    .watchlist .report th:not(:first-child) {
+      display: none;
+    }
+    .watchlist .report :is(th, td):first-child {
+      position: static;
+      min-width: 0;
+      max-width: none;
+      width: auto;
+      background: none;
+      padding: 0;
+    }
+    .watchlist .report tbody tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 16px 0;
+      border-top: 1px solid var(--rule);
+    }
+    .watchlist .report td {
+      display: block;
+      text-align: left;
+      border: none;
+      white-space: normal;
+      padding: 0;
+    }
+    .watchlist .report td:first-child {
+      grid-column: 1/-1;
+    }
+    .watchlist .report td:nth-child(4) {
+      grid-column: 2;
+      grid-row: 2/4;
+    }
+    .watchlist .report td::before {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 3px;
+    }
+    .watchlist .report td:nth-child(2)::before {
+      content: "Bizim fiyat";
+    }
+    .watchlist .report td:nth-child(3)::before {
+      content: "Bizim stok";
+    }
+    .watchlist .report td:nth-child(4)::before {
+      content: "Teleskop Pet";
+    }
+    .watchlist .report td:nth-child(5)::before {
+      content: "En düşük";
+    }
+    .watchlist .report td:nth-child(6)::before {
+      content: "Farkımız";
+    }
+    .watchlist .report details[open] p {
+      min-width: 0;
+    }
+    .watchlist .report .pill {
+      display: inline-block;
+    }
+    .watchlist .report th:first-child {
+      display: block;
+      text-align: left;
+      padding: 6px 0;
+    }
+  }
 }

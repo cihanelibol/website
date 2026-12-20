@@ -23,3 +23,11 @@ Mevcut json_store kullanılır. Günlük toplamlar retail-YYYY-MM-DD.json, rakip
 Günlük iş için vercel.json içinde 03.30 UTC tanımı bulunur. POST /api/internal/market mevcut CRON_SECRET değerini Bearer olarak bekler. Farklı zamanlayıcı kullanılan ortamlarda aynı çağrı ayrıca planlanmalıdır. Görev sonucundaki products, checked ve verified alanlarını kontrol edin. Her çalışmada en eski kontrolden başlayarak en fazla sekiz teklif denenir. Yeni bir otomatik kaynak eklerken lib/market.ts içindeki onaylı alan adlarını ve barkod eşleşmesini gözden geçirin.
 
 Otomatik kayıtta yönlendirme izlenmez. Sayfada aynı barkod için tek TRY teklifi ve açık stok bilgisi içeren Product JSON-LD bulunması gerekir. Kontrol başarısızsa önceki veri geçmişte kalır. Ön araştırma fiyatları karşılaştırmaya dahil edilmez.
+
+## Teleskop Pet kataloğu
+
+Rakip analizinde Bizim ürünlerimiz ve Teleskop Pet sekmeleri ayrı ayrı sayfalanır. Barkod eşleşmesi için ürünün her iki katalogda da tek birer kayda karşılık gelmesi gerekir. Eşleşmeyen ürünler de görünür. Stoksuz ve fiyatı olmayan ürünler karşılaştırmaya katılmaz. Tarihe tıklayarak son 10 fiyat ve stok değişimini görebilirsiniz.
+
+Kataloğu tara düğmesi açık sekmede gruplar halinde çalışır. Tarama durursa son kaydedilen gruptan sürer. Teleskop Pet’in açık kategori sayfalarındaki KDV dahil satış fiyatı ve stok durumu okunur. Kategorilerde görünmeyen bağlantılar site haritasından tek tek kontrol edilir. Her çağrı en fazla 12 mağaza sayfası işler. Sonuçlar ve sıra teleskop.json anahtarında saklanır. 31 gün boyunca görülmeyen kayıtlar temizlenir.
+
+Oracle sunucusunda scripts/teleskop.sh dosyası /etc/griakvaryum/teleskop.sh olarak yalnızca root tarafından okunacak şekilde, scripts/teleskop-cron dosyası /etc/cron.d/gri-teleskop olarak 0644 izinle kurulur. Görev beş dakikada bir POST /api/internal/market?source=teleskop çağrısı yapar. Tamamlanan tarama İstanbul takvim gününde bir daha başlamaz. Mevcut ödeme ve bildirim görevlerinden bağımsızdır.

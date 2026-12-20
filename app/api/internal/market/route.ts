@@ -1,3 +1,4 @@
+import { syncPetBatch } from "@/lib/teleskop-store";
 import { timingSafeEqual } from "node:crypto";
 import { refreshMarket } from "@/lib/market-store";
 export const maxDuration = 60;
@@ -9,7 +10,10 @@ export async function POST(request: Request) {
   if (!secret || secret.length < 32 || actual.length !== expected.length || !timingSafeEqual(actual, expected))
     return new Response(null, { status: 401, headers: { "Cache-Control": "no-store" } });
   try {
-    return Response.json(await refreshMarket(), { headers: { "Cache-Control": "no-store" } });
+    const sync = new URL(request.url).searchParams.get("source") === "teleskop";
+    return Response.json(sync ? await syncPetBatch() : await refreshMarket(), {
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch {
     return Response.json(
       { error: "Market refresh unavailable" },
