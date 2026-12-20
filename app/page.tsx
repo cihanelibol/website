@@ -66,7 +66,6 @@ export default async function Home() {
       <JsonLd data={[websiteSchema, storeSchema]} />
       <main id="main-content" className="store-home">
         <h1 className="sr-only">Eminönü’nde akvaryum, balık ve ekipman mağazası</h1>
-        <StoreVisitDrawer />
         <div className="store-container store-intro">
           <nav
             id="kategoriler"
@@ -146,6 +145,7 @@ export default async function Home() {
             <Link href="/urunler">
               Tüm ürünleri gör <span aria-hidden="true">→</span>
             </Link>
+            <StoreVisitDrawer />
           </div>
           {featured.length ? (
             <div className="store-product-grid">

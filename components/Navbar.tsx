@@ -16,6 +16,7 @@ import AnimatedSearchInput from "./AnimatedSearchInput";
 import CartDrawer from "./cart/CartDrawer";
 import { useCart } from "./cart/CartProvider";
 import { logoutAction } from "@/app/hesap/actions";
+import { CONTACT } from "@/lib/site";
 
 const links = [
   ["/urunler", "Tüm Ürünler"],
@@ -269,6 +270,8 @@ export default function Navbar({ seamless = false }: { seamless?: boolean }) {
               {links.map(([href, label]) => <Link key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</Link>)}
             </div>
             <Link href="/hesap/siparisler">Siparişlerim</Link>
+            <a href={CONTACT.phoneHref}>{CONTACT.phone}</a>
+            <a href={CONTACT.whatsappHref} target="_blank" rel="noopener noreferrer">WhatsApp</a>
             {isAdmin && <Link href="/admin">Yönetim paneli</Link>}
             {userName ? (
               <form action={logoutAction}>

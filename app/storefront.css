@@ -2050,25 +2050,17 @@ main.store-catalog-page .store-catalog-sort {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 960px) and (max-height: 480px) {
   :root {
-    --store-contact-height: 44px;
-  }
-  .store-topbar > .store-container {
-    flex-direction: row;
-    justify-content: space-between;
-    gap: 8px;
-    white-space: nowrap;
-  }
-  .store-topbar .store-container > div:first-child > span {
-    display: none;
+    --store-contact-height: 0px;
   }
   .store-topbar {
-    font-size: 12px;
+    display: none;
   }
   .store-header-main {
     flex-wrap: wrap;
-    gap: 12px;
+    padding-block: 6px;
+    gap: 6px;
     justify-content: space-between;
   }
   .store-search {
@@ -2081,6 +2073,35 @@ main.store-catalog-page .store-catalog-sort {
   .store-nav a {
     padding: 10px;
     font-size: 14px;
+  }
+  .store-home {
+    display: flex;
+    flex-direction: column;
+  }
+  .store-home .store-featured {
+    order: -1;
+    padding-top: 14px;
+  }
+  .store-featured .store-section-heading {
+    align-items: center;
+    gap: 0 8px;
+    margin-bottom: 6px;
+  }
+  .store-featured .store-section-heading > div {
+    flex-basis: 100%;
+  }
+  .store-home .store-featured .store-section-heading h2 {
+    margin-top: 0;
+    font-size: clamp(18px, 5.5vw, 24px);
+  }
+  .store-featured .store-section-heading p {
+    display: none;
+  }
+  .store-featured .store-section-heading > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
   }
   .store-intro {
     grid-template-columns: 1fr;
@@ -2152,7 +2173,7 @@ main.store-catalog-page .store-catalog-sort {
     top: calc(190px + var(--store-contact-height) + env(safe-area-inset-top, 0px)) !important;
   }
 }
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-width: 960px) and (max-height: 480px) {
   .store-account > span, .store-cart-label { display: none; }
   .store-logo {
     font-size: 18px;
@@ -2166,9 +2187,13 @@ main.store-catalog-page .store-catalog-sort {
     width: 48px;
     padding: 0;
   }
-  .store-header-main {
-    gap: 10px;
+}
+@media (min-width: 480px) and (max-width: 960px) and (max-height: 480px) {
+  .store-search {
+    order: 0;
+    flex-basis: 0;
   }
+  .store-logo > span { display: none; }
 }
 @media (max-width: 400px) {
   .store-account,
@@ -2182,9 +2207,6 @@ main.store-catalog-page .store-catalog-sort {
   .store-header-main { gap: 8px; }
 }
 @media (max-width: 480px) {
-  .store-topbar .store-container > div {
-    gap: 10px;
-  }
   .store-search input {
     font-size: 14px;
   }
@@ -2585,7 +2607,6 @@ main p a, .store-account-help a { text-decoration: underline; text-underline-off
   .store-home .store-categories .store-all-categories { margin-top: 0; }
 }
 
-@media (max-width: 380px) { .store-contact-assurance { display: none; } }
 
 /* Shared type roles for the mobile storefront and its compact content cards. */
 @media (max-width: 600px) {
