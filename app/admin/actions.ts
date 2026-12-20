@@ -1,4 +1,4 @@
-﻿"use server";
+"use server";
 import { revalidatePath } from "next/cache";
 import { getAdminUser } from "@/lib/auth";
 import { updateOrderStatus, reconcileOrder, recordManualPayment, ORDER_STATUS_FLOW, type OrderStatus } from "@/lib/orders";
@@ -15,7 +15,7 @@ export async function checkPaymentAction(id: string): Promise<AdminActionState> 
     const check = await getPaymentCheck(textField(id, 40, 1));
     if (!check?.token) throw new InputError("Sorgulanabilir ödeme kaydı bulunamadı. iyzico panelinden kontrol edin.");
     if (!check.paid) await processPaymentToken(check.token);
-    revalidatePath("/admin"); revalidatePath("/hesap/siparisler");
+    revalidatePath("/admin", "layout"); revalidatePath("/hesap/siparisler");
     return { ok: true };
   } catch (error) { return { error: safeError(error) }; }
 }
@@ -29,7 +29,7 @@ export async function updateOrderStatusAction(input: { orderId: string; status: 
     const order = await updateOrderStatus(textField(input.orderId, 40, 1), input.status, { notify: input.notifyCustomer, note: note || undefined, cargo: firma || takipNo ? { firma, takipNo } : undefined });
     if (!order) throw new InputError("Sipariş bulunamadı.");
     if (input.notifyCustomer) await dispatchOrderNotifications(order.id, 3).catch(() => undefined);
-    revalidatePath("/admin"); revalidatePath("/hesap/siparisler"); return { ok: true, emailQueued: input.notifyCustomer };
+    revalidatePath("/admin", "layout"); revalidatePath("/hesap/siparisler"); return { ok: true, emailQueued: input.notifyCustomer };
   } catch (error) { return { error: safeError(error) }; }
 }
 export async function moderateReviewAction(data: FormData) {
@@ -50,6 +50,6 @@ export async function reconcileAction(_previous: AdminActionState, data: FormDat
     else if (data.get("kind") === "submission") await reconcileOrder(id, reference, note);
     else throw new InputError("Geçersiz işlem.");
     await dispatchOrderNotifications(id, 3).catch(() => undefined);
-    revalidatePath("/admin"); revalidatePath("/hesap/siparisler"); return { ok: true };
+    revalidatePath("/admin", "layout"); revalidatePath("/hesap/siparisler"); return { ok: true };
   } catch (error) { return { error: safeError(error) }; }
 }

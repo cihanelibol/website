@@ -60,7 +60,7 @@ export default function ProductCard({ product }: { product: EtProduct }) {
     window.dispatchEvent(new Event("ga:open-cart"));
   }
 
-  return <article className={s.product}>
+  return <article data-list-item={product.id} className={s.product}>
     <Link href={`/urunler/${product.id}`} className={s.productImage} aria-label={product.name}>
       {image && !imageFailed ? <Image src={image} alt={product.name} fill sizes="(max-width: 640px) 45vw, (max-width: 1000px) 30vw, 300px" unoptimized onError={() => setImageFailed(true)} /> : representative ? <Image src={`/images/home-v2/${visual}.webp`} alt="Ürün kategorisine ait temsili görsel; gerçek ambalaj farklıdır" fill sizes="(max-width: 640px) 45vw, 300px" /> : <span className={s.imageFallback}><Icon name="fish" /><span>Gri Akvaryum</span></span>}
     </Link>

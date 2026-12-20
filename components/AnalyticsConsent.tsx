@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
+import {measure,observeStore} from "@/lib/store-metrics";
 import Link from "next/link";
 import { ANALYTICS_CHANGE, ANALYTICS_PREFERENCE, ANALYTICS_READY, ANALYTICS_SETTINGS, GA4_ID, GTM_ID, trackEvent } from "@/lib/analytics";
 
@@ -72,6 +73,11 @@ export default function AnalyticsConsent({ nonce }: { nonce?: string }) {
       const link = event.target instanceof Element ? event.target.closest("a") : null;
       if (!link) return;
       const href = link.getAttribute("href") || "";
+      const id = link.closest("[data-list-item]")?.getAttribute("data-list-item");
+      if (id && href === "/urunler/" + id && !privatePath(location.pathname)) {
+        measure("click:" + id);
+        trackEvent("select_item", {items: [{item_id:id}]});
+      }
       const destination = new URL(href, location.href);
       if (destination.origin === location.origin && privatePath(destination.pathname) && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0 && !link.target) {
         // A fresh private document has no Google tag; don't carry it into account forms.
@@ -87,8 +93,13 @@ export default function AnalyticsConsent({ nonce }: { nonce?: string }) {
     return () => document.removeEventListener("click", click, true);
   }, [preference]);
 
+  useEffect(() => {
+    if (preference === "granted" && !privatePath(pathname)) return observeStore(pathname);
+  }, [pathname, preference]);
+
   function choose(value: "granted" | "denied") {
     try { localStorage.setItem(ANALYTICS_PREFERENCE, value); } catch { /* Keep analytics off if the choice cannot be saved. */ }
+    if (value === "denied") { try { sessionStorage.removeItem("gri-visit"); } catch {} }
     if (value === "denied" && window.gtag) {
       window.gtag("consent", "update", { analytics_storage: "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
       Object.assign(window, { [`ga-disable-${GA4_ID}`]: true });
@@ -109,7 +120,7 @@ export default function AnalyticsConsent({ nonce }: { nonce?: string }) {
   if ((!settingsOpen && preference !== "unknown") || privatePath(pathname)) return null;
   return <section aria-label="Analitik çerez tercihleri" className="fixed bottom-4 left-4 right-4 z-[100] max-w-lg rounded-2xl border border-cyan-400/20 bg-background p-5 shadow-xl sm:right-auto">
     <p className="font-semibold">Siteyi geliştirmemize yardımcı olun</p>
-    <p className="mt-2 text-sm leading-relaxed text-muted">İzin verirseniz ziyaret ve ürün etkileşimlerini Google Analytics ile ölçeriz. Seçiminizi alt menüdeki “Çerez tercihleri” bağlantısından değiştirebilirsiniz. <Link className="underline" href="/sozlesme/analitik-cerezler">Ayrıntılar</Link></p>
+    <p className="mt-2 text-sm leading-relaxed text-muted">İzin verirseniz ziyaret ve ürün etkileşimlerini kendi toplu raporlarımızda ve Google Analytics ile ölçeriz. Seçiminizi alt menüdeki “Çerez tercihleri” bağlantısından değiştirebilirsiniz. <Link className="underline" href="/sozlesme/analitik-cerezler">Ayrıntılar</Link></p>
     <div className="mt-4 flex flex-wrap gap-3">
       <button type="button" className="store-button" onClick={() => choose("denied")}>Yalnızca gerekli</button>
       <button type="button" className="store-button" onClick={() => choose("granted")}>Analitiğe izin ver</button>

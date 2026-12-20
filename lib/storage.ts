@@ -1,4 +1,4 @@
-﻿import "server-only";
+import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -39,6 +39,15 @@ export async function readJson<T>(file: string, fallback: T): Promise<T> {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return structuredClone(fallback);
     throw error;
   }
+}
+/** Read daily counters in one database round trip. */
+export async function retailDays(days: string[]) {
+  const keys = days.map(day => "retail-" + day + ".json");
+  const sql = database();
+  if (!sql) return Promise.all(keys.map(k => readJson<Record<string, number>>(k, {})));
+  const rows = await sql`SELECT key, data FROM json_store WHERE key = ANY(${keys}::text[])`;
+  const byKey = new Map(rows.map(row => [row.key, row.data as Record<string, number>]));
+  return keys.map(key => byKey.get(key) ?? {});
 }
 /** Pure callback: may run again after contention. No external side effects here. */
 export async function updateJson<T, R>(file: string, fallback: T, change: (current: T) => { value: T; result: R }): Promise<R> {

@@ -191,7 +191,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
     <>
       <Navbar />
       <JsonLd data={breadcrumbs([{ name: "Ana Sayfa", path: "/" }, { name: "Ürünler", path: "/urunler" }, ...(hasFilters ? [{ name: heading, path: pageUrl(base) }] : [])])} />
-      <main id="main-content" className="store-container store-catalog-page min-h-svh pb-20">
+      <main key={search} data-search-result={search ? total : undefined} id="main-content" className="store-container store-catalog-page min-h-svh pb-20">
         <nav aria-label="Sayfa yolu" className="store-catalog-breadcrumb text-xs text-muted">
           <Link href="/" className="hover:text-cyan-300">
             Ana Sayfa

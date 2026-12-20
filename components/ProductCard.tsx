@@ -16,7 +16,7 @@ export default function ProductCard({ product, headingLevel = 3 }: { product: Et
     product.categories[0]?.name ??
     "Gri Akvaryum";
   return (
-    <article className="store-product" data-has-image={Boolean(image)}>
+    <article data-list-item={product.id} className="store-product" data-has-image={Boolean(image)}>
       <div className="store-product-media">
         <Link
           href={`/urunler/${product.id}`}

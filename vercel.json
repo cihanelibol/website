@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "schedules": {
+    "market-monitor": {
+      "schedule": "30 3 * * *",
+      "path": "/api/internal/market",
+      "requestMethod": "POST"
+    },
     "payment-reconciliation": {
       "schedule": "*/15 * * * *",
       "path": "/api/internal/payments",

@@ -1,4 +1,5 @@
 "use client";
+import { cartStep } from "@/lib/store-metrics";
 import { trackEvent } from "@/lib/analytics";
 
 // Sepet durumu: localStorage'da saklanır, tüm sayfalarda paylaşılır.
@@ -92,6 +93,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return [...prev, { ...item, qty: Math.min(item.maxStock, qty) }];
     });
     const after = parseItems(snapshot()).find(i => i.id === item.id)?.qty ?? 0;
+    if (after > before) cartStep(item.id);
     if (after > before) trackEvent("add_to_cart", { currency: "TRY", value: item.price * (after - before), items: [{ item_id: String(item.id), item_name: item.name, price: item.price, quantity: after - before }] });
   }, []);
 
