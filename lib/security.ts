@@ -45,6 +45,8 @@ export function appOrigin(): string {
 }
 export async function requestIdentity(): Promise<string> {
   const h = await headers();
+  // Only enable behind Caddy, which replaces this header on every request.
+  if (process.env.TRUST_CADDY === "1") return h.get("x-gri-client-ip") || "unknown";
   // Vercel overwrites this header at ingress. Do not trust arbitrary X-Forwarded-For.
   return process.env.VERCEL === "1" ? (h.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "unknown") : "local";
 }

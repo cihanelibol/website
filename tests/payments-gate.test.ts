@@ -8,6 +8,12 @@ function keys(apiKey: string, secret = "s") {
 }
 
 describe("card payment availability", () => {
+  it("blocks sandbox on a self-hosted production server", () => {
+    keys("sandbox-key");
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(cardPaymentAvailable(true)).toBe(false);
+  });
   it("never enables sandbox on a production deployment, including for admins", () => {
     keys("sandbox-key"); vi.stubEnv("VERCEL_ENV", "production");
     expect(cardPaymentAvailable(true)).toBe(false);

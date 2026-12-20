@@ -1,11 +1,12 @@
 "use client";
 import Image from "next/image";
+import AppIcon from "./AppIcon";
 import ProductImagePlaceholder from "@/components/ProductImagePlaceholder";
 import { containDialogFocus } from "@/components/dialog-focus";
 import Link from "next/link";
 import { useId, useRef } from "react";
 import type { EtProduct } from "@/lib/easytrade";
-import { formatPrice, primaryImage } from "@/lib/product-display";
+import { displayProductName, formatPrice, primaryImage } from "@/lib/product-display";
 import { AddToCartButton } from "./cart/AddToCartButton";
 
 export default function ProductQuickView({ product }: { product: EtProduct }) {
@@ -19,9 +20,10 @@ export default function ProductQuickView({ product }: { product: EtProduct }) {
         className="store-quick-trigger"
         aria-haspopup="dialog"
         aria-label={`${product.name} için hızlı bakış`}
+        title="Hızlı bak"
         onClick={() => dialog.current?.showModal()}
       >
-        Hızlı bak
+        <AppIcon name="eye" size={20} />
       </button>
       <dialog
         onKeyDown={containDialogFocus}
@@ -59,7 +61,7 @@ export default function ProductQuickView({ product }: { product: EtProduct }) {
           </div>
           <div className="store-quick-info">
             <p>{product.categories[0]?.name}</p>
-            <h3>{product.name}</h3>
+            <h3>{displayProductName(product.name)}</h3>
             <p>
               {product.stock_quantity > 0
                 ? `Stokta ${product.stock_quantity} ${product.unit.label.toLocaleLowerCase("tr-TR")}`
@@ -67,7 +69,7 @@ export default function ProductQuickView({ product }: { product: EtProduct }) {
             </p>
             <div>
               <div className="store-price">
-                {formatPrice(product.price_with_tax)}
+                {formatPrice(product.price_with_tax, 2)}
               </div>
               <div className="store-tax">KDV dahil / {product.unit.label}</div>
             </div>

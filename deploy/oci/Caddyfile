@@ -1,0 +1,10 @@
+www.griakvaryum.com {
+    redir https://griakvaryum.com{uri} permanent
+}
+
+griakvaryum.com {
+    encode gzip
+    reverse_proxy 127.0.0.1:3000 {
+        header_up X-Gri-Client-IP {remote_host}
+    }
+}

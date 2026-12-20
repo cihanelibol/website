@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import CartRail from "./CartRail";
 import { useCart } from "./CartProvider";
-import { formatPrice } from "@/lib/product-display";
+import { displayProductName, formatPrice } from "@/lib/product-display";
 
 const DESKTOP_QUERY = "(min-width: 1280px)";
 function subscribeToViewport(onChange: () => void) {
@@ -108,7 +108,7 @@ function MobileCartDrawer({
                   </Link>
                   <div className="store-cart-item-info">
                     <Link href={`/urunler/${item.id}`} onClick={onClose}>
-                      {item.name}
+                      {displayProductName(item.name)}
                     </Link>
                     <div>
                       <div className="store-quantity">

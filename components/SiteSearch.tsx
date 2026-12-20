@@ -6,7 +6,7 @@ import { containDialogFocus } from "@/components/dialog-focus";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { formatPrice } from "@/lib/product-display";
+import { displayProductName, formatPrice } from "@/lib/product-display";
 import type {
   SearchArticleHit,
   SearchProductHit,
@@ -374,7 +374,7 @@ export default function SiteSearch() {
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-sm font-medium">
-                                {p.name}
+                                {displayProductName(p.name)}
                               </span>
                               <span className="block text-xs text-muted">
                                 {p.inStock ? "Stokta" : "Stokta yok"}

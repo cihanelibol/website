@@ -1,25 +1,14 @@
 .trigger {
-  position: fixed;
-  top: calc(var(--store-contact-height) + var(--store-header-height, 120px) + env(safe-area-inset-top, 0px) + 12px);
-  left: 0;
-  z-index: 45;
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: 48px;
-  padding: 12px 14px 12px max(12px, env(safe-area-inset-left));
-  border: 1px solid var(--glass-border);
-  border-left: 0;
-  border-radius: 0 10px 10px 0;
-  background: var(--surface);
-  color: var(--accent);
-  box-shadow: 0 3px 18px #061e3014;
+  gap: 4px;
+  min-height: 44px;
   font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
 }
-
-.trigger:hover { background: var(--store-hover-tint); }
+.trigger:hover { text-decoration: underline; }
+.trigger > span:last-child { display: none; }
 .trigger:focus-visible, .close:focus-visible, .visit:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
@@ -96,19 +85,6 @@
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
 
-@media (max-width: 800px), (max-width: 960px) and (max-height: 480px) {
-  .trigger {
-    position: static;
-    z-index: auto;
-    gap: 5px;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-  .trigger > span:last-child { display: none; }
-}
 @media (max-width: 640px) {
   .content { padding-top: 28px; padding-right: 20px; padding-left: max(20px, env(safe-area-inset-left)); }
 }

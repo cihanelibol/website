@@ -1,0 +1,8 @@
+http://griakvaryum.com:8080 {
+	bind 127.0.0.1
+	encode gzip
+	reverse_proxy 127.0.0.1:3000 {
+		header_up X-Gri-Client-IP {remote_host}
+		header_up X-Forwarded-Proto https
+	}
+}

@@ -17,6 +17,7 @@ import CartDrawer from "./cart/CartDrawer";
 import { useCart } from "./cart/CartProvider";
 import { logoutAction } from "@/app/hesap/actions";
 import { CONTACT } from "@/lib/site";
+import AppIcon from "./AppIcon";
 
 const links = [
   ["/urunler", "Tüm Ürünler"],
@@ -29,6 +30,17 @@ const links = [
   ["/rehber", "Yardım Merkezi"],
   ["/iletisim", "İletişim"],
 ];
+function NavLabel({ href, label }: { href: string; label: string }) {
+  return (
+    <>
+      {href === "/urunler" && <AppIcon name="grid" size={18} />}
+      {href === "/rehber" && <AppIcon name="book" size={17} />}
+      {href === "/iletisim" && <AppIcon name="message" size={17} />}
+      {label}
+    </>
+  );
+}
+
 function CategoryLinks() {
   const path = usePathname();
   const params = useSearchParams();
@@ -46,7 +58,7 @@ function CategoryLinks() {
             href={href}
             aria-current={active ? "page" : undefined}
           >
-            {label}
+            <NavLabel href={href} label={label} />
           </Link>
         );
       })}
@@ -183,7 +195,7 @@ export default function Navbar({ seamless = false }: { seamless?: boolean }) {
                 <circle cx="12" cy="7" r="3.5" />
                 <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
               </svg>
-              <span>{userName ? "Hesabım" : "Giriş Yap"}</span>
+              <span>{userName ? "Hesabım" : "Giriş yap"}</span>
             </Link>
             <button
               type="button"
@@ -247,7 +259,7 @@ export default function Navbar({ seamless = false }: { seamless?: boolean }) {
           <Suspense
             fallback={links.map(([href, label]) => (
               <Link href={href} key={href}>
-                {label}
+                <NavLabel href={href} label={label} />
               </Link>
             ))}
           >

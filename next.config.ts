@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  ...(process.env.OCI_BUILD === "1" ? { output: "standalone" as const } : {}),
   poweredByHeader: false,
   turbopack: { root: process.cwd() },
   outputFileTracingExcludes: { "/*": ["./.env*", "./data/**/*", "./.gstack/**/*", "./.impeccable/**/*", "./tests/**/*", "./.security-build/**/*"] },

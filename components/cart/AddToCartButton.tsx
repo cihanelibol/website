@@ -11,11 +11,11 @@ import { primaryImage } from "@/lib/product-display";
 export function AddToCartButton({
   product,
   onAdded,
-  iconOnly = false,
+  card = false,
 }: {
   product: EtProduct;
   onAdded?: () => void;
-  iconOnly?: boolean;
+  card?: boolean;
 }) {
   const { add, items } = useCart();
   const [added, setAdded] = useState(false);
@@ -50,22 +50,14 @@ export function AddToCartButton({
       type="button"
       disabled={!inStock || remaining <= 0}
       onClick={onAdd}
-      className={iconOnly ? "store-add store-add-icon" : "store-add"}
+      className={card ? "store-add store-add-icon" : "store-add"}
       data-added={added}
       aria-label={`${product.name}: ${label}`}
       title={label}
       aria-live="polite"
     >
-      {iconOnly ? <>
-        <span className="store-add-label">{!inStock ? "Tükendi" : added ? "Eklendi" : remaining <= 0 ? "Sepetinizde" : "Sepete ekle"}</span>
-        <AppIcon name={added || (inStock && remaining <= 0) ? "check" : "basket"} size={22} />
-      </> : !inStock
-        ? "Tükendi"
-        : added
-          ? <><AppIcon name="check" /> Eklendi</>
-          : remaining <= 0
-            ? "Sepetinizde"
-            : "Sepete Ekle"}
+      {card && <AppIcon name={added || (inStock && remaining <= 0) ? "check" : "basket"} size={18} />}
+      <span>{!inStock ? "Tükendi" : added ? "Eklendi" : remaining <= 0 ? "Sepetinizde" : "Sepete ekle"}</span>
     </button>
   );
 }
@@ -104,14 +96,7 @@ export function AddToCartDetail({ product }: { product: EtProduct }) {
 
   if (!inStock) {
     return (
-      <div className="flex items-center gap-3">
-        <span className="rounded-2xl bg-slate-500/20 px-6 py-3.5 font-semibold text-slate-300">
-          Stokta Yok
-        </span>
-        <span className="text-sm text-muted">
-          Bu ürün için mağazamızı arayabilirsiniz.
-        </span>
-      </div>
+      <p className="text-sm text-muted">Bu ürün için mağazamızı arayabilirsiniz.</p>
     );
   }
 
@@ -140,13 +125,13 @@ export function AddToCartDetail({ product }: { product: EtProduct }) {
         onClick={onAdd}
         disabled={remaining <= 0}
         aria-live="polite"
-        className="disabled:opacity-50 glow rounded-2xl bg-gradient-to-r from-cyan-500 to-teal-500 px-8 py-3.5 font-semibold text-slate-950 transition-transform hover:scale-105"
+        className="store-detail-add"
       >
         {added
           ? <><AppIcon name="check" /> Sepete Eklendi</>
           : remaining <= 0
             ? "Stok sınırına ulaşıldı"
-            : "Sepete Ekle"}
+            : <><AppIcon name="basket" size={20} /> Sepete Ekle</>}
       </button>
     </div>
   );

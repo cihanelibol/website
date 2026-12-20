@@ -17,18 +17,29 @@ export async function getCatalogSelection(raw: CatalogParams) {
   const activeBrand = BRANDS.find(b => b.slug === brandSlug);
   if ((category && !activeCategory) || (groupKey && !activeGroup) || (brandSlug && !activeBrand)) notFound();
   let filtered = allProducts;
-  if (category) filtered = filtered.filter(p => p.categories.some(c => c.id === category));
-  else if (activeGroup && groupKey) {
-    const ids = new Set(activeGroup.categories.map(c => c.id));
-    filtered = filtered.filter(p => p.categories.some(c => ids.has(c.id)));
-  }
-  if (activeBrand) filtered = filtered.filter(p => productMatchesBrand(p, activeBrand));
+  if (onlyInStock) filtered = filtered.filter(p => p.stock_quantity > 0);
   if (search) {
     const q = norm(search);
     filtered = filtered.filter(p => norm(p.name).includes(q) || (p.sku && norm(p.sku).includes(q)) || (p.barcode && norm(p.barcode).includes(q)));
   }
-  const brandCounts = new Map(BRANDS.map(b => [b.slug, filtered.filter(p => productMatchesBrand(p, b)).length]));
-  if (onlyInStock) filtered = filtered.filter(p => p.stock_quantity > 0);
+  // Each facet shows the result of switching that filter, keeping the others.
+  const groupByCategory = new Map(groups.flatMap(g => g.categories.map(c => [c.id, g.key] as const)));
+  const inCategory = filtered.filter(p => category ? p.categories.some(c => c.id === category)
+    : !groupKey || p.categories.some(c => groupByCategory.get(c.id) === groupKey));
+  const brandCounts = new Map(BRANDS.map(b => [b.slug, inCategory.filter(p => productMatchesBrand(p, b)).length]));
+  if (activeBrand) filtered = filtered.filter(p => productMatchesBrand(p, activeBrand));
+  const categoryCounts = new Map<number, number>();
+  const groupCounts = new Map<string, number>();
+  for (const product of filtered) {
+    const keys = new Set<string>();
+    for (const id of new Set(product.categories.map(c => c.id))) {
+      categoryCounts.set(id, (categoryCounts.get(id) ?? 0) + 1);
+      const key = groupByCategory.get(id);
+      if (key) keys.add(key);
+    }
+    for (const key of keys) groupCounts.set(key, (groupCounts.get(key) ?? 0) + 1);
+  }
+  filtered = activeBrand ? inCategory.filter(p => productMatchesBrand(p, activeBrand)) : inCategory;
   if (sort === "price_asc") filtered = [...filtered].sort((a, b) => a.price_with_tax - b.price_with_tax);
   else if (sort === "price_desc") filtered = [...filtered].sort((a, b) => b.price_with_tax - a.price_with_tax);
   const total = filtered.length;
@@ -40,7 +51,7 @@ export async function getCatalogSelection(raw: CatalogParams) {
   const content = groupKey && Object.hasOwn(CATEGORY_CONTENT, groupKey) ? CATEGORY_CONTENT[groupKey] : undefined;
   const heading = activeCategory?.name ?? content?.title ?? (groupKey ? activeGroup?.title : activeBrand?.label) ?? "Tüm Ürünler";
   const description = content?.description ?? (activeBrand ? `${activeBrand.label} ürünlerini güncel fiyat ve stok bilgileriyle inceleyin. Model, ölçü ve kullanım ihtiyacınıza göre karşılaştırın; ürün uyumu için Gri Akvaryum mağazasından destek alın.` : "Akvaryum, balık yemi, filtre ve ekipmanları güncel fiyat ve stok bilgileriyle inceleyin. Eminönü Gri Akvaryum mağazasından ürün seçimi desteği alın.");
-  return { filters, category, groupKey, brandSlug, search, onlyInStock, sort, groups, activeCategory, activeGroup, activeBrand, brandCounts, products, total, lastPage, page, heading, description, content, base: { ...filters, sayfa: undefined }, hasFilters: Boolean(category || groupKey || brandSlug || search || !onlyInStock) };
+  return { filters, category, groupKey, brandSlug, search, onlyInStock, sort, groups, activeCategory, activeGroup, activeBrand, brandCounts, categoryCounts, groupCounts, products, total, lastPage, page, heading, description, content, base: { ...filters, sayfa: undefined }, hasFilters: Boolean(category || groupKey || brandSlug || search || !onlyInStock) };
 }
 
 export async function catalogMetadata(raw: CatalogParams) {

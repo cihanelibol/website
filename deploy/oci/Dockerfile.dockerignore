@@ -1,0 +1,14 @@
+**
+!app/**
+!components/**
+!config/**
+!lib/**
+!public/**
+!package*.json
+!tsconfig.json
+!next.config.ts
+!proxy.ts
+!postcss.config.mjs
+**/.env*
+**/*.pem
+**/*.key

@@ -13,11 +13,13 @@ import { getCatalogSelection } from "@/lib/catalog-selection";
 import { breadcrumbs } from "@/lib/seo";
 
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<CatalogParams> }) {
-  const { category, groupKey, brandSlug, search, onlyInStock, sort, groups, activeCategory, activeGroup, brandCounts, products, total, lastPage, page, heading, description, content, base, hasFilters } = await getCatalogSelection(await searchParams);
+  const { category, groupKey, brandSlug, search, onlyInStock, sort, groups, activeCategory, activeGroup, brandCounts, categoryCounts, groupCounts, products, total, lastPage, page, heading, description, content, base, hasFilters } = await getCatalogSelection(await searchParams);
+  const brands = BRANDS.filter(b => brandSlug === b.slug || brandCounts.get(b.slug));
+  const orderedGroups = groups.toSorted((a, b) => Number(b === activeGroup) - Number(a === activeGroup));
   const sidebar = (inputId: string) => (
-    <div className="store-catalog-filters glass rounded-3xl p-5">
+    <div className="store-catalog-filters">
       {/* Arama */}
-      <form action="/urunler" className="mb-5">
+      <form action="/urunler" className="store-filter-search">
         {groupKey && <input type="hidden" name="grup" value={groupKey} />}
         {category && <input type="hidden" name="kategori" value={category} />}
         {sort !== "default" && (
@@ -25,165 +27,69 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
         )}
         {brandSlug && <input type="hidden" name="marka" value={brandSlug} />}
         {!onlyInStock && <input type="hidden" name="stok" value="0" />}
-        <label htmlFor={inputId} className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted">
+        <label htmlFor={inputId}>
           {activeCategory || activeGroup ? "Bu kategoride ara" : "Ürün ara"}
         </label>
-        <div className="flex gap-2">
-          <input
-            type="search"
-            id={inputId} name="q"
-            defaultValue={search ?? ""}
-            placeholder="Ürün adı / kod"
-            title="Ürün adı, kod veya barkod ile ara"
-            className="w-full rounded-xl border border-cyan-400/15 bg-cyan-400/5 px-3.5 py-2.5 text-sm outline-none transition-colors placeholder:text-muted focus:border-cyan-400/50"
-          />
-          <button
-            type="submit"
-            className="rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 px-3.5 text-sm font-semibold text-slate-950 transition-transform hover:scale-105"
-            aria-label="Ara"
-          >
-            <AppIcon name="search" size={20} />
-          </button>
+        <div>
+          <input type="search" id={inputId} name="q" defaultValue={search ?? ""}
+            placeholder="Ürün adı veya kod" title="Ürün adı, kod veya barkod ile ara" />
+          <button type="submit" aria-label="Ara"><AppIcon name="search" size={18} /></button>
         </div>
       </form>
 
-      {/* Stok filtresi */}
-      <Link
-        href={pageUrl({ ...base, stok: !onlyInStock })}
-        className="mb-5 flex items-center gap-2.5 rounded-xl border border-cyan-400/15 bg-cyan-400/5 px-3.5 py-2.5 text-sm transition-colors hover:border-cyan-400/40"
-      >
-        <span
-          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs font-bold ${
-            !onlyInStock
-              ? "border-transparent bg-gradient-to-r from-cyan-500 to-teal-500 text-slate-950"
-              : "border-cyan-400/30 text-transparent"
-          }`}
-        >
-          <AppIcon name="check" />
-        </span>
+      <Link href={pageUrl({ ...base, stok: !onlyInStock })} className="store-filter-stock"
+        aria-label={onlyInStock ? "Stokta olmayanları göster" : "Stokta olmayanları gizle"}>
         Stokta olmayanları göster
+        <span aria-hidden="true" data-checked={!onlyInStock} />
       </Link>
 
-      {/* Kategoriler - ana gruplar + alt kategoriler */}
-      <div className="mb-5">
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
-          Kategoriler
-        </div>
-        <nav aria-label="Katalog kategorileri" className="max-h-[24rem] space-y-1 overflow-y-auto pr-1 lg:max-h-[46vh]">
-          <Link
-            href={pageUrl({ ...base, grup: undefined, kategori: undefined, sayfa: undefined })}
-            className={`flex items-center rounded-lg px-3 py-2 text-sm transition-colors ${
-              !category && !groupKey
-                ? "bg-gradient-to-r from-cyan-500/25 to-teal-500/25 font-semibold text-cyan-200"
-                : "text-muted hover:bg-cyan-400/10 hover:text-foreground"
-            }`}
-          >
-            Tüm Ürünler
-          </Link>
-
-          {groups.map((group) => {
-            const isActiveGroup = activeGroup?.key === group.key;
-            return (
-              <details
-                key={group.key}
-                open={isActiveGroup}
-                className="group/acc rounded-lg"
-              >
-                <summary
-                  className={`flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
-                    isActiveGroup && !category
-                      ? "bg-gradient-to-r from-cyan-500/25 to-teal-500/25 font-semibold text-cyan-200"
-                      : "text-foreground hover:bg-cyan-400/10"
-                  }`}
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="shrink-0"><AppIcon name={group.icon ?? "book"} /></span>
-                    <span className="store-category-name font-medium">{group.title}</span>
-                  </span>
-                  <span className="shrink-0 text-xs text-muted transition-transform group-open/acc:rotate-180">
-                    ▾
-                  </span>
-                </summary>
-                <div className="ml-3 mt-0.5 space-y-0.5 border-l border-cyan-400/15 pl-2">
-                  <Link
-                    href={pageUrl({
-                      ...base,
-                      grup: group.key,
-                      kategori: undefined,
-                      sayfa: undefined,
-                    })}
-                    className={`flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors ${
-                      isActiveGroup && !category
-                        ? "font-semibold text-cyan-200"
-                        : "text-muted hover:bg-cyan-400/10 hover:text-foreground"
-                    }`}
-                  >
-                    <span>Tümü</span>
-                    <span className="shrink-0 text-xs store-count">
-                      {group.total}
-                    </span>
-                  </Link>
-                  {group.categories.map((cat) => (
-                    <Link
-                      key={cat.id}
-                      href={pageUrl({
-                        ...base,
-                        grup: undefined,
-                        kategori: cat.id,
-                        sayfa: undefined,
-                      })}
-                      className={`flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors ${
-                        category === cat.id
-                          ? "bg-gradient-to-r from-cyan-500/25 to-teal-500/25 font-semibold text-cyan-200"
-                          : "text-muted hover:bg-cyan-400/10 hover:text-foreground"
-                      }`}
-                    >
-                      <span className="store-category-name min-w-0">{cat.name}</span>
-                      <span className="shrink-0 text-xs store-count">
-                        {cat.products_count}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              </details>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Markalar */}
-      <div>
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
-          Markalar
-        </div>
-        <nav aria-label="Markalar" className="space-y-0.5">
-          {BRANDS.filter((b) => (brandCounts.get(b.slug) ?? 0) > 0).map(
-            (brand) => {
-              const isActive = brandSlug === brand.slug;
+      {brands.length > 0 && (
+        <details className="store-filter-brands" open={!!brandSlug || brands.length <= 4}>
+          <summary>Markalar</summary>
+          <nav aria-label="Markalar">
+            {brands.map(brand => {
+              const selected = brandSlug === brand.slug;
               return (
-                <Link
-                  key={brand.slug}
-                  href={pageUrl({
-                    ...base,
-                    marka: isActive ? undefined : brand.slug,
-                    sayfa: undefined,
-                  })}
-                  className={`flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors ${
-                    isActive
-                      ? "bg-gradient-to-r from-cyan-500/25 to-teal-500/25 font-semibold text-cyan-200"
-                      : "text-muted hover:bg-cyan-400/10 hover:text-foreground"
-                  }`}
-                >
+                <Link key={brand.slug} href={pageUrl({ ...base, marka: selected ? undefined : brand.slug })}
+                  aria-current={selected ? "true" : undefined}>
                   <span>{brand.label}</span>
-                  <span className="shrink-0 text-xs store-count">
-                    {brandCounts.get(brand.slug)}
-                  </span>
+                  <span className="store-count">{brandCounts.get(brand.slug)}</span>
                 </Link>
               );
-            }
-          )}
-        </nav>
-      </div>
+            })}
+          </nav>
+        </details>
+      )}
+
+      <nav aria-label="Katalog kategorileri" className="store-filter-groups">
+        <h2>Kategoriler</h2>
+        <Link href={pageUrl({ ...base, grup: undefined, kategori: undefined })}
+          aria-current={!category && !groupKey ? "page" : undefined}>
+          <AppIcon name="grid" size={16} /> Tüm ürünler
+        </Link>
+        {orderedGroups.map(group => (
+          <details key={group.key} open={activeGroup === group} data-active={activeGroup === group}>
+            <summary>
+              <AppIcon name={group.icon} size={16} />
+              <span className="store-category-name">{group.title}</span>
+            </summary>
+            <div>
+              <Link href={pageUrl({ ...base, grup: group.key, kategori: undefined })}
+                aria-current={groupKey === group.key ? "page" : undefined}>
+                <span>Tümü</span>
+                <span className="store-count">{groupCounts.get(group.key) ?? 0}</span>
+              </Link>
+              {group.categories.map(cat => (
+                <Link key={cat.id} href={pageUrl({ ...base, grup: undefined, kategori: cat.id })}
+                  aria-current={category === cat.id ? "page" : undefined}>
+                  <span className="store-category-name">{cat.name}</span>
+                  <span className="store-count">{categoryCounts.get(cat.id) ?? 0}</span>
+                </Link>
+              ))}
+            </div>
+          </details>
+        ))}
+      </nav>
     </div>
   );
 
@@ -204,41 +110,33 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           {activeCategory && ` / ${activeCategory.name}`}
         </nav>
 
-        <div className="store-catalog-layout lg:grid lg:grid-cols-[260px_1fr] lg:items-start lg:gap-8">
-          {/* Kenar çubuğu - mobilde katlanabilir */}
-          <details className="store-catalog-mobile-filters group lg:hidden">
-            <summary className="glass flex cursor-pointer list-none items-center justify-between rounded-2xl px-5 py-3.5 font-semibold">
-              <span><AppIcon name="filter" /> Filtreler &amp; Kategoriler</span>
-              <span className="transition-transform group-open:rotate-180">
-                ▾
-              </span>
-            </summary>
-            <div className="mt-3">{sidebar("catalog-search-mobile")}</div>
+        <div className="store-catalog-layout">
+          <details key={pageUrl(base)} className="store-catalog-mobile-filters">
+            <summary><AppIcon name="filter" size={18} /> Filtreler</summary>
+            {sidebar("catalog-search-mobile")}
           </details>
-          <aside className="store-filter-sidebar hidden lg:sticky lg:top-24 lg:block">{sidebar("catalog-search-desktop")}</aside>
+          <aside className="store-filter-sidebar" aria-label="Ürün filtreleri">{sidebar("catalog-search-desktop")}</aside>
 
-          {/* Ürün alanı */}
-          <div className="min-w-0">
-            <div className="store-catalog-toolbar glass">
+          <div className="store-catalog-results">
+            <div className="store-catalog-toolbar">
               <div className="store-catalog-summary">
                 <h1>
                   {heading}
-                  {search && <span className="text-muted"> - &quot;{search}&quot;</span>}
+                  {search && <span className="text-muted"> · “{search}”</span>}
                 </h1>
-                <div className="store-catalog-meta text-muted">
-                  <span>
-                    <strong className="text-foreground">
-                      {total.toLocaleString("tr-TR")}
-                    </strong>{" "}
-                    ürün bulundu
-                  </span>
+                <div className="store-catalog-meta">
+                  <span>{total.toLocaleString("tr-TR")} ürün</span>
                   {hasFilters && (
-                    <Link
-                      href="/urunler"
-                      className="store-catalog-clear inline-flex items-center gap-1.5 text-accent"
-                    >
-                      <AppIcon name="close" /> Filtreleri Temizle
+                    <Link href="/urunler" className="store-catalog-clear">
+                      <AppIcon name="close" size={14} /> Filtreleri temizle
                     </Link>
+                  )}
+                  {page === 1 && !search && (
+                    <details className="store-catalog-guide">
+                      <summary><AppIcon name="book" size={16} /> {content ? "Seçim rehberi" : "Ürünler hakkında"}</summary>
+                      <p>{description}</p>
+                      {content && <Link href={`/rehber/${content.guide}`}>{getArticle(content.guide)?.title ?? "Seçim ve kullanım rehberi"} →</Link>}
+                    </details>
                   )}
                 </div>
               </div>
@@ -246,13 +144,6 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                 <SortSelect />
               </Suspense>
             </div>
-
-            {page === 1 && !search && (
-              <div className="mb-6 rounded-2xl border border-cyan-400/15 p-5 text-sm leading-relaxed text-muted">
-                <p>{description}</p>
-                {content && <Link className="mt-2 inline-block font-semibold text-accent" href={`/rehber/${content.guide}`}>{getArticle(content.guide)?.title ?? "Seçim ve kullanım rehberi"} →</Link>}
-              </div>
-            )}
 
             {/* Sonuç alanı - ekrana göre sabit minimum yükseklik: 1-2 ürün
                 kalsa ya da hiç sonuç olmasa bile sayfa küçülmez, hiçbir şey kaymaz */}
@@ -276,8 +167,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                 </div>
               ) : (
                 <div className="store-catalog-products grid content-start">
-                  {products.map((product) => (
-                    <ProductCard key={product.id} product={product} headingLevel={2} />
+                  {products.map((product, index) => (
+                    <ProductCard key={product.id} product={product} headingLevel={2} eager={index < 3} />
                   ))}
                 </div>
               )}

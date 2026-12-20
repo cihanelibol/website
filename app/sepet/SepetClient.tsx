@@ -3,6 +3,7 @@
 // 3 adımlı sipariş akışı: Sepet → Teslimat → Ödeme (iyzico).
 // Ödeme doğrulanmadan sipariş onayı gösterilmez.
 
+import { displayProductName } from "@/lib/product-display";
 import AppIcon from "@/components/AppIcon";
 import Image from "next/image";
 import ProductImagePlaceholder from "@/components/ProductImagePlaceholder";
@@ -266,7 +267,7 @@ export default function SepetClient({
                 href={`/urunler/${item.id}`}
                 className="line-clamp-2 text-sm font-semibold leading-snug hover:text-cyan-200"
               >
-                {item.name}
+                {displayProductName(item.name)}
               </Link>
               <div className="mt-1 text-xs text-muted">
                 {formatTL(item.price)} / {item.unit}

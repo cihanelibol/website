@@ -3,9 +3,9 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 const options = [
-  { value: "default", label: "Önerilen Sıralama" },
-  { value: "price_asc", label: "Fiyat: Düşükten Yükseğe" },
-  { value: "price_desc", label: "Fiyat: Yüksekten Düşüğe" },
+  { value: "default", label: "Önerilen sıralama" },
+  { value: "price_asc", label: "En düşük fiyat" },
+  { value: "price_desc", label: "En yüksek fiyat" },
 ];
 
 export default function SortSelect() {

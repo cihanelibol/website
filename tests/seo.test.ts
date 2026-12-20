@@ -219,12 +219,14 @@ describe("product page group content", () => {
 });
 
 describe("product search snippets", () => {
-  it("capitalises all-lowercase catalogue names only", async () => {
+  it("capitalises individual words in mixed-case catalogue names", async () => {
     const { displayProductName } = await import("@/lib/product-seo");
     expect(displayProductName("sera axolotl wafers - 250 ml")).toBe("Sera Axolotl Wafers - 250 ml");
     expect(displayProductName("ışık ünitesi")).toBe("Işık Ünitesi");
     expect(displayProductName("sera biofibres - 40 gr ince")).toBe("Sera Biofibres - 40 gr İnce");
     expect(displayProductName("EHEIM Substrat Pro 5l")).toBe("EHEIM Substrat Pro 5l");
+    expect(displayProductName("sera bloodworms FD Snack (kan kurdu) 50 ml")).toBe("Sera Bloodworms FD Snack (Kan Kurdu) 50 ml");
+    expect(displayProductName("pH testi EHEIM iç filtre")).toBe("pH Testi EHEIM İç Filtre");
   });
   it("adds verified price, stock and dispatch terms within 160 characters", async () => {
     const { productMetaDescription } = await import("@/lib/product-seo");

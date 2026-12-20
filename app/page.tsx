@@ -6,6 +6,8 @@ import SupportChat from "@/components/SupportChat";
 import StorefrontHero from "@/components/StorefrontHero";
 import StoreVisitDrawer from "@/components/StoreVisitDrawer";
 import CloudBrandMarquee from "@/components/CloudBrandMarquee";
+import ProductShelf from "@/components/ProductShelf";
+import { homeShelves, bestSellerIds } from "@/lib/home-shelves";
 import ProductCard from "@/components/ProductCard";
 import { getCategories, getAllProducts } from "@/lib/easytrade";
 import { buildCategoryGroups } from "@/lib/catalog";
@@ -21,42 +23,37 @@ export const metadata = pageMetadata(
 
 const trust = [
   {
-    title: "Güvenli Teslimat",
-    text: "Ürünleriniz için özenli paketleme ve planlı teslimat.",
+    title: "Güvenli teslimat",
+    text: "Siparişinizi özenle paketliyoruz.",
     link: { href: "/sozlesme/mesafeli-satis", label: "Teslimat koşulları" },
     icon: <><path d="M3 5h11v12H3zM14 9h4l3 4v4h-7" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></>,
   },
   {
-    title: "Uzman Desteği",
-    text: "Kurulumdan su değerlerine her konuda yanınızdayız.",
+    title: "Uzman desteği",
+    text: "Kurulum ve bakım için bize danışın.",
     link: { href: CONTACT.whatsappHref, label: "WhatsApp'tan sorun", external: true },
     icon: <><path d="M4 13v-1a8 8 0 0 1 16 0v1M20 17v1a3 3 0 0 1-3 3h-5" /><rect x="3" y="11" width="4" height="7" rx="2" /><rect x="17" y="11" width="4" height="7" rx="2" /></>,
   },
   {
-    title: "Güncel Stok",
-    text: "Mağaza stoklarıyla eş zamanlı online envanter.",
+    title: "Güncel stok",
+    text: "Mağazadaki stokları anlık görün.",
     link: { href: "/urunler", label: "Stoktakileri gör" },
     icon: <><path d="m12 3 9 5v9l-9 5-9-5V8l9-5ZM3 8l9 5 9-5M12 13v9M7.5 5.5l9 5" /></>,
   },
 ];
 
 export default async function Home() {
-  const [catalog, categoryResult] = await Promise.allSettled([
+  const [catalog, categoryResult, ranking] = await Promise.allSettled([
     getAllProducts(),
     getCategories(),
+    bestSellerIds(),
   ]);
   const categories =
     categoryResult.status === "fulfilled" ? categoryResult.value : [];
-  const featured =
-    catalog.status === "fulfilled"
-      ? [...catalog.value].filter((product) => product.stock_quantity > 0)
-          .sort(
-            (a, b) =>
-              Number(b.images.length > 0) * 4 + Number(Boolean(b.description?.trim())) -
-              Number(a.images.length > 0) * 4 - Number(Boolean(a.description?.trim())),
-          )
-          .slice(0, 8)
-      : [];
+  const shelves = homeShelves(
+    catalog.status === "fulfilled" ? catalog.value : [],
+    ranking.status === "fulfilled" ? ranking.value : [],
+  );
   const groups = buildCategoryGroups(categories);
   const topCategories = ["baliklar-canlilar", "akvaryumlar", "yemler", "filtreler", "motorlar-hava", "su-bakimi", "isitma-aydinlatma", "aksesuar-temizlik"]
     .flatMap((key) => groups.filter((group) => group.key === key));
@@ -72,13 +69,14 @@ export default async function Home() {
             className="store-categories"
             aria-label="Ürün kategorileri"
           >
-            <h2>Kategoriler</h2>
+            <div className="store-category-heading">
+              <h2>Kategoriler</h2>
+              <StoreVisitDrawer />
+            </div>
             {topCategories.map((c) => (
               <Link key={c.key} href={`/kategori/${c.key}`}>
-                <span>
-                  <strong>{c.title}</strong>
-                  <small title={c.categories.map(category => category.name).join(", ")}>{c.categories.map(category => category.name).join(", ")}</small>
-                </span>
+                <AppIcon name={c.icon} size={18} />
+                <strong>{c.key === "su-bakimi" ? "Su bakımı" : c.key === "aksesuar-temizlik" ? "Aksesuarlar" : c.title}</strong>
                 <span aria-hidden="true">›</span>
               </Link>
             ))}
@@ -89,10 +87,8 @@ export default async function Home() {
               </Link>
             )}
             <Link href="/rehber#tuzlu-su">
-              <span>
-                <strong>Deniz &amp; Resif</strong>
-                <small>Tuz, mercan bakımı, test</small>
-              </span>
+              <AppIcon name="coral" size={18} />
+              <strong>Deniz &amp; Resif</strong>
               <span aria-hidden="true">›</span>
             </Link>
             <Link className="store-all-categories" href="/urunler">
@@ -134,26 +130,12 @@ export default async function Home() {
           </div>
         </section>
         <CloudBrandMarquee />
-        <section className="store-container store-featured">
-          <div className="store-section-heading">
-            <div>
-              <h2>Akvaryumunuz için seçtiklerimiz</h2>
-              <p>
-                Bakımın her adımı için doğru ürünler
-              </p>
-            </div>
-            <Link href="/urunler">
-              Tüm ürünleri gör <span aria-hidden="true">→</span>
-            </Link>
-            <StoreVisitDrawer />
-          </div>
-          {featured.length ? (
-            <div className="store-product-grid">
-              {featured.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-          ) : (
+        <div className="store-container store-featured">
+          {shelves.length ? shelves.map(shelf => (
+            <ProductShelf key={shelf.key} id={shelf.key} title={shelf.title} href={shelf.href}>
+              {shelf.products.map(product => <ProductCard key={product.id} product={product} />)}
+            </ProductShelf>
+          )) : (
             <div className="store-empty">
               <h3>Ürünler şu anda yüklenemiyor</h3>
               <p>
@@ -165,7 +147,7 @@ export default async function Home() {
               </Link>
             </div>
           )}
-        </section>
+        </div>
         <section className="store-container store-support-wrap" aria-labelledby="store-support-title">
           <div className="store-support">
             <span className="store-support-bubbles" aria-hidden="true">

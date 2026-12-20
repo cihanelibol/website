@@ -43,7 +43,8 @@ export default async function RootLayout({
       suppressHydrationWarning
       className="h-full antialiased"
     >
-      <body className="min-h-full flex flex-col">
+      {/* Extensions can attach attributes such as cz-shortcut-listen before hydration. */}
+      <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <StoreContactBar />
         <CartProvider>{children}</CartProvider>
         <AnalyticsConsent nonce={nonce} />

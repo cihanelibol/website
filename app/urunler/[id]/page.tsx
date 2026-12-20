@@ -84,11 +84,12 @@ export default async function ProductDetailPage({
 
   const editorial = getProductEditorial(product);
   const description = editorial ? editorialDescription(editorial) : productDescription(product);
-  const categoryLinks = productCategoryLinks(product);
+
   const inStock = product.stock_quantity > 0;
   const lowStock = inStock && product.stock_quantity <= 5;
   const brand = BRANDS.find((b) => productMatchesBrand(product, b));
   const crumb = productCrumb(product);
+  const categoryLinks = productCategoryLinks(product).filter(link => link.href !== crumb?.path);
   const images = [...product.images]
     .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)
     .map((i) => i.url);
@@ -130,7 +131,7 @@ export default async function ProductDetailPage({
       <ActivityPing productId={product.id} productName={product.name} price={product.price_with_tax} />
       <main id="main-content" className="store-container store-product-detail min-h-svh pb-20 pt-24">
         {/* Kırıntı */}
-        <nav aria-label="Sayfa yolu" className="mb-6 text-xs text-muted">
+        <nav aria-label="Sayfa yolu" className="mb-5 text-xs text-muted">
           <Link href="/" className="hover:text-cyan-300">
             Ana Sayfa
           </Link>
@@ -157,20 +158,20 @@ export default async function ProductDetailPage({
         )}
 
         {/* Üst bölüm: galeri + bilgi */}
-        <div className={`store-detail-grid grid gap-8 lg:grid-cols-[minmax(0,480px)_1fr] lg:gap-12${images.length ? "" : " store-detail-no-image"}`}>
+        <div className={`store-detail-grid grid${images.length ? "" : " store-detail-no-image"}`}>
           <ImageGallery
             images={images}
             alt={product.name}
           />
 
-          <div className="min-w-0">
+          <div className="store-detail-info">
             {brand && (
               <Link href={`/marka/${brand.slug}`} className="mb-2 inline-block text-sm font-semibold uppercase tracking-wider text-cyan-300 hover:underline">
                 {brand.label}
               </Link>
             )}
             <h1 className="font-display text-2xl font-bold leading-tight tracking-tight sm:text-4xl">
-              {product.name}
+              {displayProductName(product.name)}
             </h1>
 
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
@@ -183,7 +184,7 @@ export default async function ProductDetailPage({
                 </a>
               ) : (
                 <a href="#yorumlar" className="text-muted hover:text-cyan-200">
-                  Henüz yorum yok - ilk yorumu siz yazın
+                  İlk yorumu siz yazın
                 </a>
               )}
               {product.sku && (
@@ -191,41 +192,46 @@ export default async function ProductDetailPage({
               )}
             </div>
 
-            <div className="mt-6 flex items-end gap-4">
+            <div className="store-detail-price">
               <div className="font-display text-4xl font-bold text-accent">
-                {formatPrice(product.price_with_tax)}
+                {formatPrice(product.price_with_tax, 2)}
               </div>
               <div className="pb-1 text-sm text-muted">
                 KDV dahil / {product.unit.label}
               </div>
-            </div>
-
-            <div className="mt-3">
               {!inStock ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-500/20 px-3 py-1 text-xs font-semibold text-slate-300">
+                <span className="store-availability slate">
                   ● Stokta yok
                 </span>
               ) : lowStock ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-300">
+                <span className="store-availability amber">
                   ● Son {product.stock_quantity} ürün
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-500/20 px-3 py-1 text-xs font-semibold text-teal-300">
-                  ● Stokta var
+                <span className="store-availability teal">
+                  <AppIcon name="check" size={15} /> Stokta var
                 </span>
               )}
             </div>
 
-            <div className="store-detail-purchase mt-7">
+            <div className="store-detail-purchase">
               <AddToCartDetail product={product} />
-              <a className="store-product-help" href={`${CONTACT.whatsappHref}?text=${encodeURIComponent(`${product.name} (${product.sku ?? product.id}) hakkında bilgi almak istiyorum.`)}`} target="_blank" rel="noopener noreferrer">Bu ürünü uzmana sor (WhatsApp)</a>
+              <a className="store-product-help" href={`${CONTACT.whatsappHref}?text=${encodeURIComponent(`${product.name} (${product.sku ?? product.id}) hakkında bilgi almak istiyorum.`)}`} target="_blank" rel="noopener noreferrer"><AppIcon name="message" size={18} /> WhatsApp’tan uzmana sor</a>
+              <div className="store-detail-shipping">
+                <AppIcon name="truck" size={20} />
+                <p>{product.id === PAYMENT_TEST_ID ? "Kargo ücretsiz. Toplam 1 TL. Fiziksel gönderim yapılmaz." : SHIPPING.summary + " " + SHIPPING.dispatch} <Link href={SHIPPING.policyPath} className="underline">Kargo ve teslimat koşulları</Link>{" · "}<Link href="/sozlesme/mesafeli-satis" className="underline">İade koşulları</Link></p>
+              </div>
               <IyzicoCheckoutNote className="mt-4" />
-              <p className="mt-3 text-xs leading-relaxed text-muted">{product.id === PAYMENT_TEST_ID ? "Kargo ücretsiz. Toplam 1 TL. Fiziksel gönderim yapılmaz." : SHIPPING.summary + " " + SHIPPING.dispatch} <Link href={SHIPPING.policyPath} className="underline">Kargo ve teslimat koşulları</Link>{" · "}<Link href="/sozlesme/mesafeli-satis" className="underline">İade koşulları</Link></p>
             </div>
+          </div>
+        </div>
 
+        <div className="store-detail-facts">
+          <section>
+            <h2>Ürün açıklaması</h2>
             {!description?.trim() && <p className="store-product-data-note">Bu ürünün ölçü ve uyumluluk bilgileri katalogda yer almıyor. Sipariş vermeden önce ürün kodunu belirterek mağazamızdan bilgi alın.</p>}
             {description && (
-              <p className="mt-7 whitespace-pre-line text-sm leading-relaxed text-muted">
+              <p className="whitespace-pre-line leading-relaxed">
                 {description}
               </p>
             )}
@@ -235,61 +241,58 @@ export default async function ProductDetailPage({
                 Kaynak: <a href={editorial.source.url} target="_blank" rel="noopener noreferrer" className="text-cyan-300 hover:underline">{editorial.source.title}</a>
               </p>
             )}
-            {/* Özellikler */}
-            <div className="mt-8">
-              <h2 className="font-display mb-3 text-sm font-bold uppercase tracking-wider">
-                Ürün Özellikleri
-              </h2>
-              <dl className="glass divide-y divide-cyan-400/10 rounded-2xl text-sm">
-                {[
-                  ["Ürün Kodu", product.sku],
-                  ["Barkod", product.barcode],
-                  ["Birim", product.unit.label],
-                  [
-                    "Stok Durumu",
-                    inStock ? `${product.stock_quantity} ${product.unit.label}` : "Tükendi",
-                  ],
-                  ...(brand ? [["Marka", brand.label] as [string, string]] : []),
-                ]
-                  .filter(([, v]) => v)
-                  .map(([label, value]) => (
-                    <div key={label} className="flex justify-between gap-4 px-5 py-3">
-                      <dt className="text-muted">{label}</dt>
-                      <dd className="text-right font-medium">{value}</dd>
-                    </div>
+          </section>
+          <section>
+            <h2>Ürün özellikleri</h2>
+            <dl className="text-sm">
+              {[
+                ["Ürün Kodu", product.sku],
+                ["Barkod", product.barcode],
+                ["Birim", product.unit.label],
+                [
+                  "Stok Durumu",
+                  inStock ? `${product.stock_quantity} ${product.unit.label}` : "Tükendi",
+                ],
+                ...(brand ? [["Marka", brand.label] as [string, string]] : []),
+              ]
+                .filter(([, v]) => v)
+                .map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-4 py-2.5">
+                    <dt className="text-muted">{label}</dt>
+                    <dd className="text-right font-medium">{value}</dd>
+                  </div>
+                ))}
+              <div className="flex justify-between gap-4 py-2.5">
+                <dt className="text-muted">Kategoriler</dt>
+                <dd className="flex flex-wrap justify-end gap-1.5">
+                  {product.categories.map((c) => (
+                    <Link
+                      key={c.id}
+                      href={`/urunler?kategori=${c.id}`}
+                      className="rounded-full bg-cyan-400/10 px-2.5 py-0.5 text-xs text-cyan-200 transition-colors hover:bg-cyan-400/25"
+                    >
+                      {c.name}
+                    </Link>
                   ))}
-                <div className="flex justify-between gap-4 px-5 py-3">
-                  <dt className="text-muted">Kategoriler</dt>
-                  <dd className="flex flex-wrap justify-end gap-1.5">
-                    {product.categories.map((c) => (
-                      <Link
-                        key={c.id}
-                        href={`/urunler?kategori=${c.id}`}
-                        className="rounded-full bg-cyan-400/10 px-2.5 py-0.5 text-xs text-cyan-200 transition-colors hover:bg-cyan-400/25"
-                      >
-                        {c.name}
-                      </Link>
-                    ))}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          </div>
+                </dd>
+              </div>
+            </dl>
+          </section>
         </div>
 
         {/* Kullanım önerileri */}
         {usage.length > 0 && (
-          <section className="mt-14">
+          <section className="mt-8">
             <h2 className="font-display mb-5 text-xl font-bold tracking-tight sm:text-2xl">
               Nasıl Kullanılır?
             </h2>
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className={usage.length > 1 ? "grid gap-5 lg:grid-cols-2" : ""}>
               {usage.map((section) => (
                 <div key={section.title} className="glass rounded-3xl p-6">
                   <h3 className="font-display mb-3 font-bold text-cyan-200">
                     {section.title}
                   </h3>
-                  <ul className="space-y-2.5 text-sm leading-relaxed text-muted">
+                  <ul className={`grid gap-3 text-sm leading-relaxed text-muted${usage.length === 1 ? " lg:grid-cols-2 lg:gap-x-8" : ""}`}>
                     {section.tips.map((tip, i) => (
                       <li key={i} className="flex gap-2.5">
                         <span className="text-cyan-400"><AppIcon name="check" /></span>

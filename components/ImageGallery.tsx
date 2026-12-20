@@ -21,8 +21,8 @@ export default function ImageGallery({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="glass relative aspect-square overflow-hidden rounded-3xl bg-white/95">
+    <div className="store-gallery space-y-3">
+      <div className="relative overflow-hidden bg-white">
         <Image
           src={images[active]}
           alt={alt}

@@ -1,18 +1,21 @@
 import { CONTACT } from "@/lib/site";
+import AppIcon from "./AppIcon";
 
 export default function StoreContactBar() {
   return (
     <section className="store-topbar" aria-label="Mağaza iletişim bilgileri">
       <div className="store-container">
         <div>
-          <strong>Gri Akvaryum<span className="store-contact-assurance"> güvencesiyle</span></strong>
-          <span className="store-contact-support">Uzman desteği</span>
-          <span>Mağaza: {CONTACT.hours.toLocaleLowerCase("tr-TR")}</span>
+          <a href={CONTACT.mapsUrl} target="_blank" rel="noopener noreferrer">
+            <AppIcon name="pin" size={16} /> Eminönü mağazası
+          </a>
+          <span><AppIcon name="clock" size={16} /> {CONTACT.hours}</span>
         </div>
         <div>
-          <a href={CONTACT.phoneHref}>{CONTACT.phone}</a>
+          <span className="store-contact-support">Uzman desteği</span>
+          <a href={CONTACT.phoneHref}><AppIcon name="phone" size={16} /> {CONTACT.phone}</a>
           <a href={CONTACT.whatsappHref} target="_blank" rel="noopener noreferrer">
-            WhatsApp
+            <AppIcon name="message" size={16} /> WhatsApp
           </a>
         </div>
       </div>

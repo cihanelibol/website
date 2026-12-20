@@ -9,9 +9,9 @@ import { storeGoogleReviews, storeMottos } from "@/lib/store-google-reviews";
 import styles from "./StorefrontHero.module.css";
 
 const shortcuts = [
-  { href: "/rehber/ilk-akvaryum-kurulumu", title: "Yeni başlıyorum", text: "İlk akvaryum rehberi ve uzman desteği", image: "starter" },
-  { href: "/kategori/baliklar-canlilar", title: "Canlı balık", text: "Akvaryumunuza uygun türleri keşfedin", image: "betta" },
-  { href: "/rehber#tuzlu-su", title: "Deniz & Resif", text: "Tuz, mercan bakımı ve test kitleri", image: "reef" },
+  { href: "/rehber/ilk-akvaryum-kurulumu", title: "Yeni başlıyorum", text: "İlk akvaryum rehberi", image: "starter" },
+  { href: "/kategori/baliklar-canlilar", title: "Canlı balık", text: "Türleri keşfedin", image: "betta" },
+  { href: "/rehber#tuzlu-su", title: "Deniz ve resif", text: "Tuzlu su rehberi", image: "reef" },
 ];
 
 export default function StorefrontHero() {
@@ -70,14 +70,6 @@ export default function StorefrontHero() {
             loading="eager"
             fetchPriority="high"
           />
-          <Link
-            href="/iletisim"
-            className={`store-button store-button-cta ${styles.contactTrigger}`}
-            aria-label="İletişime geç"
-          >
-            <AppIcon name="message" />
-            <span className={styles.contactLabel} aria-hidden="true"><span>İletişime geç</span></span>
-          </Link>
         </div>
         <div className={styles.content}>
           <div>
@@ -87,6 +79,14 @@ export default function StorefrontHero() {
               ))}
             </p>
             <p className={styles.services}>Akvaryum kurulum ve bakım hizmetleri.</p>
+            <Link
+              href="/iletisim"
+              className={`store-button store-button-cta ${styles.contactTrigger}`}
+              aria-label="İletişime geç"
+            >
+              <AppIcon name="message" />
+              <span className={styles.contactLabel} aria-hidden="true"><span>İletişime geç</span></span>
+            </Link>
           </div>
           <figure className={styles.review}>
             <div className={styles.reviewHeading}>

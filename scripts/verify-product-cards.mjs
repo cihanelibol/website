@@ -14,6 +14,11 @@ try {
   await cards.first().waitFor({ state: 'visible' });
   assert.ok(await cards.count() >= 3, 'The filter catalogue must contain at least three products');
   assert.ok(await cards.locator('img').count(), 'Exercise real product images');
+  // A complete catalogue may not have missing photos on the first page.
+  if (!await cards.locator('.store-product-placeholder').count()) {
+    await cards.locator('.store-product-image img').first().evaluate(image => image.dispatchEvent(new Event('error')));
+    await cards.locator('.store-product-placeholder').first().waitFor({ state: 'visible', timeout: 3000 });
+  }
   assert.ok(await cards.locator('.store-product-placeholder').count(), 'Exercise missing images');
 
   async function checkLayout(label) {

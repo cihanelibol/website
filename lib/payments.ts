@@ -55,7 +55,7 @@ export function paymentIsSandbox(): boolean {
  */
 export function cardPaymentAvailable(isAdmin: boolean): boolean {
   const env = resolveEnv();
-  return env.ok && (!env.sandbox || (isAdmin && process.env.VERCEL_ENV !== "production"));
+  return env.ok && (!env.sandbox || (isAdmin && process.env.VERCEL_ENV !== "production" && process.env.NODE_ENV !== "production"));
 }
 
 /** Yönetici paneli için: yapılandırma hatası varsa açıklaması, yoksa null. */

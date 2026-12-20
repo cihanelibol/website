@@ -1,6 +1,8 @@
 import type { SVGProps } from "react";
 
 const paths: Record<string, string> = {
+  heart: "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z",
+  grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   basket: "M3 9h18l-2 11H5L3 9Z M8 9l3-6 M16 9l-3-6 M9 13v3 M15 13v3",
   search: "m21 21-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
   check: "m5 12 4 4L19 6",

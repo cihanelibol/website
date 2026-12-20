@@ -8,7 +8,7 @@ import Footer from "@/components/Footer";
 import CloudBrandMarquee from "@/components/CloudBrandMarquee";
 import Header from "@/components/home/Header";
 import Icon from "@/components/home/Icon";
-import ProductCard from "@/components/home/ProductCard";
+import ProductCard from "@/components/ProductCard";
 import { productVisual, visualTypes } from "@/components/home/product-visual";
 import s from "@/components/home/home.module.css";
 

@@ -1,11 +1,19 @@
 import type { EtProduct } from "./easytrade";
 
-export function formatPrice(price: number): string {
+const UNITS = new Set(["ml", "lt", "l", "gr", "g", "kg", "mg", "cm", "mm", "m", "w", "v", "adet", "x"]);
+
+/** Capitalize each word independently, preserving units and existing capitals. */
+export function displayProductName(name: string): string {
+  return name.trim().replace(/(^|[\s(/-])(\p{Ll}[\p{L}\d]*)/gu, (whole, sep: string, word: string) =>
+    UNITS.has(word) || word === "pH" ? whole : sep + word[0].toLocaleUpperCase("tr-TR") + word.slice(1));
+}
+
+export function formatPrice(price: number, minimumFractionDigits: 0 | 2 = 0): string {
   return new Intl.NumberFormat("tr-TR", {
     style: "currency",
     currency: "TRY",
     maximumFractionDigits: 2,
-    minimumFractionDigits: 0,
+    minimumFractionDigits,
   }).format(price);
 }
 
