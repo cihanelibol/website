@@ -1,3 +1,4 @@
+import { Stat } from "../Widgets";
 import { requireAdmin } from "@/lib/auth";
 import { getAllOrders } from "@/lib/orders";
 import { daysBack, sales } from "@/lib/retail";
@@ -27,25 +28,22 @@ export default async function Visitors({ searchParams }: Query) {
               " · Yalnızca izin verenler. Sekmede gün değişimi veya 30 dakika hareketsizlik yeni ziyaret başlatır."
             : "Bu dönemde henüz izinli ölçüm yok."}
       </p>
-      <div className="band">
-        {[
-          ["Ziyaret", visits],
-          ["Arama", (t.search || 0) + (t.empty || 0)],
-          ["Sonuçsuz arama", t.empty || 0],
-        ].map(([title, n]) => (
-          <div key={title}>
-            <span className="note">{title}</span>
-            <strong>{since ? n : "—"}</strong>
-          </div>
-        ))}
-        <div>
-          <span className="note">Tekrar alan üye / alıcı üye</span>
-          <strong>
-            {report.repeat} / {report.members}
-          </strong>
-        </div>
+      <div className="metrics">
+        <Stat label="Ziyaret" value={since ? visits : "—"} detail="İzinli oturumlar" icon="eye" />
+        <Stat
+          label="Ürün aramaları"
+          value={since ? (t.search || 0) + (t.empty || 0) : "—"}
+          detail={since ? (t.empty || 0) + " sonuçsuz arama" : "Ölçüm bekleniyor"}
+          icon="search"
+        />
+        <Stat
+          label="Tekrar alışveriş yapanlar"
+          value={report.repeat}
+          detail={report.members + " alıcı üye içinde"}
+          icon="users"
+        />
       </div>
-      <div className="split">
+      <div className="split visitors">
         <div>
           <Ranking title="Ziyaretçilerin şehirleri" items={group("city")} />
           <p className="note">

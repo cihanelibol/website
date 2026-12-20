@@ -18,10 +18,10 @@ export async function counters(days: string[]) {
 export function Range({ days, title }: { days: number; title: string }) {
   return (
     <div className="desk-bar">
-      <h2 className="headline">{title}</h2>
-      <div className="flex gap-4 text-sm">
+      <span className="note">{title} dönemi</span>
+      <div className="period">
         {[1, 7, 30].map((n) => (
-          <Link key={n} className={days === n ? "jump underline" : "text-muted"} href={"?gun=" + n}>
+          <Link key={n} className={days === n ? "selected" : "text-muted"} href={"?gun=" + n}>
             {n === 1 ? "Bugün" : n + " gün"}
           </Link>
         ))}

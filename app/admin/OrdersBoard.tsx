@@ -120,7 +120,7 @@ export default function OrdersBoard({ orders }: { orders: OrderRecord[] }) {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-display text-lg font-bold">Siparişler</h2>
+        <h2 className="section-title">Sipariş listesi</h2>
         <label className="relative ml-auto w-full sm:w-72">
           <span className="sr-only">Sipariş ara</span>
           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
@@ -182,7 +182,7 @@ export default function OrdersBoard({ orders }: { orders: OrderRecord[] }) {
                 <span className="min-w-36 flex-1">
                   <strong>{o.customerName}</strong>{" "}
                   {accepted(o) && dayKey(o.createdAt) === today && !read.has(o.id) && (
-                    <span className="jump text-xs">Yeni</span>
+                    <span className="new-order">Yeni</span>
                   )}
                   <small className="block text-muted">
                     {o.id} ·{" "}

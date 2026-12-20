@@ -39,8 +39,8 @@ export default function Products({
     .sort((a, b) => (b[sort] ?? -1) - (a[sort] ?? -1));
   const cols = Object.keys(columns) as Column[];
   return (
-    <>
-      <div className="desk-bar mt-6">
+    <div className="panel products">
+      <div className="desk-bar">
         <input
           className="field"
           type="search"
@@ -133,6 +133,6 @@ export default function Products({
         Tıklama oranı liste tıklamalarının gösterimlere oranıdır. Stok süresi seçilen dönemin günlük satış hızına
         göre tahmindir.
       </p>
-    </>
+    </div>
   );
 }

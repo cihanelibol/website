@@ -1,3 +1,5 @@
+import { Stat, Ring } from "./Widgets";
+import SalesChart from "./SalesChart";
 import { listings } from "@/lib/market-store";
 import { comparable } from "@/lib/market";
 import Link from "next/link";
@@ -29,7 +31,7 @@ async function Opportunities({ week }: { week: ReturnType<typeof sales> }) {
   );
   const urgent = rows.filter((r) => r.advice).slice(0, 4);
   return (
-    <div className="split">
+    <>
       <section>
         <h3 className="section-title">Bu hafta neye bakalım?</h3>
         {!products && <p className="note">Stok bilgisine ulaşılamadı.</p>}
@@ -70,7 +72,7 @@ async function Opportunities({ week }: { week: ReturnType<typeof sales> }) {
           items={rows.slice(0, 5).map((p) => [p.name, p.clicks, "/admin/urunler?gun=7&id=" + p.id])}
         />
       )}
-    </div>
+    </>
   );
 }
 export default async function Overview({ searchParams }: Query) {
@@ -81,11 +83,14 @@ export default async function Overview({ searchParams }: Query) {
   const today = dayKey(),
     valid = orders.filter(accepted),
     recent = valid.filter((o) => dayKey(o.createdAt) === today);
-  const days = daysBack(14),
-    week = sales(orders, days.slice(7)),
-    previous = sales(orders, days.slice(0, 7));
+  const days = daysBack(30),
+    week = sales(orders, days.slice(-7)),
+    month = sales(orders, days);
+  const yesterday = sales(orders, days.slice(-2, -1)),
+    paidToday = sales(orders, [today]);
   const queue = orders.filter((o) => !isTest(o)).map(orderGroup);
-  const max = Math.max(1, ...week.daily.values());
+  const count = (group: string) => queue.filter((g) => g === group).length;
+  const pending = count("kontrol") + count("tahsilat") + count("hazirlanacak");
   const warning =
     paymentConfigError() || !paymentConfigured()
       ? "Kartla ödeme kapalı."
@@ -94,33 +99,58 @@ export default async function Overview({ searchParams }: Query) {
         : "";
   return (
     <>
-      <div className="desk-bar">
-        <h2 className="headline" aria-live="polite">
-          {recent.length ? "Bugün " + recent.length + " sipariş geldi" : "Bugün henüz sipariş yok"}
-        </h2>
-        <Link className="action" href={"/admin/siparisler" + (recent.length ? "?filtre=bugun" : "")}>
-          Siparişleri aç →
-        </Link>
+      <div className="desk-bar live-strip">
+        <Live ids={valid.map((o) => o.id)} />
+        {(warning || !emailConfigured()) && (
+          <p className="warn text-sm">
+            {warning} {!emailConfigured() && "E-posta bildirimleri kapalı."}
+          </p>
+        )}
       </div>
-      <Live ids={valid.map((o) => o.id)} />
-      {(warning || !emailConfigured()) && (
-        <p className="warn text-sm mt-3">
-          {warning} {!emailConfigured() && "E-posta bildirimleri kapalı."}
-        </p>
-      )}
-      <div className="band">
-        <div>
-          <span className="note">Bugünkü ödenen tutar</span>
-          <strong>{formatPrice(sales(orders, [today]).total)}</strong>
-        </div>
-        {(["hazirlanacak", "tahsilat", "kontrol"] as const).map((g) => (
-          <Link href={"/admin/siparisler?filtre=" + g} key={g}>
-            <span className="note">{g === "tahsilat" ? "Tahsilat bekleyen" : GROUP_LABELS[g]}</span>
-            <strong>{queue.filter((v) => v === g).length} ›</strong>
-          </Link>
-        ))}
+      <div className="metrics">
+        <Stat
+          icon="basket"
+          label="Bugünkü siparişler"
+          value={recent.length}
+          detail={recent.length ? "Yeni sipariş geldi" : "Henüz sipariş yok"}
+          href="/admin/siparisler?filtre=bugun"
+        />
+        <Stat
+          icon="package"
+          label="İşlem bekleyenler"
+          value={pending}
+          detail={count("hazirlanacak") + " hazırlanacak"}
+          href="/admin/siparisler"
+        />
+        <Stat
+          icon="cart"
+          label="Bugünkü satışlar"
+          value={formatPrice(paidToday.total)}
+          detail={"Dün " + formatPrice(yesterday.total)}
+          href="/admin/siparisler?filtre=bugun"
+        />
       </div>
-      <div className="split">
+      <div className="split wide">
+        <SalesChart data={[...month.daily]} />
+        <section>
+          <div className="desk-bar">
+            <h2 className="section-title">Açık siparişler</h2>
+            <Link href="/admin/siparisler?filtre=tumu" className="jump">
+              Tümü ↗
+            </Link>
+          </div>
+          <Ring
+            caption="Sipariş"
+            items={[
+              ["Hazırlanacak", count("hazirlanacak"), "/admin/siparisler?filtre=hazirlanacak"],
+              ["Tahsilat", count("tahsilat"), "/admin/siparisler?filtre=tahsilat"],
+              ["Kontrol", count("kontrol"), "/admin/siparisler?filtre=kontrol"],
+              ["Kargoda", count("kargoda"), "/admin/siparisler?filtre=kargoda"],
+            ]}
+          />
+        </section>
+      </div>
+      <div className="split lower">
         <section>
           <div className="desk-bar">
             <h3 className="section-title">Son siparişler</h3>
@@ -152,27 +182,10 @@ export default async function Overview({ searchParams }: Query) {
           ))}
           {!valid.length && <p className="note">İlk siparişiniz burada görünecek.</p>}
         </section>
-        <section>
-          <h3 className="section-title">Son 7 gün · {formatPrice(week.total)}</h3>
-          <p className="note">
-            {week.count} ödenen sipariş · Önceki 7 gün {formatPrice(previous.total)}
-          </p>
-          <div className="flex gap-2 mt-4">
-            {[...week.daily].map(([d, v]) => (
-              <div key={d} className="flex-1 text-center text-xs" title={d + " · " + formatPrice(v)}>
-                <div className="h-28 flex items-end border-b border-slate-400/30 mb-2">
-                  <div className="w-full rounded-t-sm bg-teal-600" style={{ height: (100 * v) / max + "%" }} />
-                </div>
-                {d.slice(8)}.{d.slice(5, 7)}
-              </div>
-            ))}
-          </div>
-          <p className="note mt-3">Sipariş tarihine göre, kargo dahil. İptaller ve testler hariç.</p>
-        </section>
+        <Suspense fallback={<p className="note mt-6">Ürünler inceleniyor…</p>}>
+          <Opportunities week={week} />
+        </Suspense>
       </div>
-      <Suspense fallback={<p className="note mt-6">Ürünler inceleniyor…</p>}>
-        <Opportunities week={week} />
-      </Suspense>
     </>
   );
 }
