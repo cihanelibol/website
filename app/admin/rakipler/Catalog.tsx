@@ -1,3 +1,4 @@
+import Comparison from "./Comparison";
 import SyncPet from "./SyncPet";
 import { dayKey } from "@/lib/retail";
 import Link from "next/link";
@@ -12,10 +13,21 @@ type Product = {
   price_with_tax: number;
   stock_quantity: number;
 };
-type Row = { name: string; barcode: string; product?: Product; pet?: PetEntry; links: Listing[]; min?: number };
-const money = (v: number) => v.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
+type Row = {
+  name: string;
+  barcode: string;
+  product?: Product;
+  pet?: PetEntry;
+  links: Listing[];
+  min?: number;
+};
+
 const date = (n: number) =>
-  new Date(n).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" });
+  new Date(n).toLocaleString("tr-TR", {
+    timeZone: "Europe/Istanbul",
+    dateStyle: "short",
+    timeStyle: "short",
+  });
 const norm = (s: string) =>
   s.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
 export default function Catalog({
@@ -67,7 +79,9 @@ export default function Catalog({
       min: valid.length ? Math.min(...valid.map((x) => x.history[0].price)) : undefined,
     };
   }
-  const rows = petTab ? pets.map((x) => build(matched.get(x.url), x)) : [...catalog.values()].map((p) => build(p));
+  const rows = petTab
+    ? pets.map((x) => build(matched.get(x.url), x))
+    : [...catalog.values()].map((p) => build(p));
   const above = (r: Row) => !!r.product && !!r.min && r.product.price_with_tax > r.min;
   const filtered = rows
     .filter((r) => {
@@ -80,7 +94,9 @@ export default function Catalog({
     })
     .sort(
       (a, b) =>
-        Number(!!b.min) - Number(!!a.min) || b.links.length - a.links.length || a.name.localeCompare(b.name, "tr"),
+        Number(!!b.min) - Number(!!a.min) ||
+        b.links.length - a.links.length ||
+        a.name.localeCompare(b.name, "tr"),
     );
   const pages = Math.max(1, Math.ceil(filtered.length / 30));
   const page = Math.min(pages, Math.max(1, Math.floor(Number(q.sayfa) || 1)));
@@ -92,7 +108,7 @@ export default function Catalog({
   }
   return (
     <>
-      <div className="metrics">
+      <div className="metrics catalog-stats">
         <Stat
           label="Gri Akvaryum"
           icon="fish"
@@ -114,6 +130,13 @@ export default function Catalog({
           detail="Barkod eşleşmesi"
           href={url(1, false, "matched")}
         />
+        <Stat
+          label="Bizde daha pahalı"
+          icon="basket"
+          value={rows.filter(above).length}
+          detail="Seçili katalogda"
+          href={url(1, petTab, "higher")}
+        />
       </div>
       <section className="panel watchlist">
         <div className="desk-bar">
@@ -129,8 +152,11 @@ export default function Catalog({
             Teleskop Pet’i aç ↗
           </a>
         </div>
-        {(!index.completed || dayKey(index.completed) !== dayKey()) && <SyncPet started={!!index.queue.length} />}
+        {(!index.completed || dayKey(index.completed) !== dayKey()) && (
+          <SyncPet started={!!index.queue.length} />
+        )}
         <form key={search + filter + petTab} className="watch-tools">
+          <strong className="count">{filtered.length} ürün</strong>
           <input name="katalog" type="hidden" value={petTab ? "teleskop" : "gri"} />
           <input
             type="search"
@@ -154,88 +180,26 @@ export default function Catalog({
             </Link>
           )}
         </form>
-        <p className="note">
-          {index.completed
-            ? "Son tarama " + date(index.completed)
-            : index.started
-              ? "Katalog taranıyor · " + pets.length + " kayıt"
-              : "İlk Teleskop Pet taraması bekleniyor."}{" "}
-          {index.errors > 0 && index.errors + " sayfa okunamadı."} En düşük fiyat, son 72 saatte doğrulanan
-          stoktaki {petTab ? "Teleskop Pet teklifini" : "rakip tekliflerini"} esas alır.
-        </p>
-        <div className="flow">
-          <table className="report">
-            <thead>
-              <tr>
-                <th>{filtered.length} ürün</th>
-                <th>Bizim fiyat</th>
-                <th>Bizim stok</th>
-                <th>Teleskop Pet</th>
-                <th>En düşük</th>
-                <th>Farkımız</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.slice((page - 1) * 30, page * 30).map(({ name, barcode, product: p, pet, min }) => {
-                const delta = min && p ? (p.price_with_tax / min - 1) * 100 : null;
-                return (
-                  <tr key={petTab ? pet!.url : p!.id}>
-                    <td>
-                      {p ? (
-                        <Link prefetch={false} href={"/admin/rakipler?id=" + p.id} className="jump">
-                          {name}
-                        </Link>
-                      ) : (
-                        <a className="jump" href={pet?.url} target="_blank" rel="noreferrer">
-                          {name} ↗
-                        </a>
-                      )}
-                      <small className="block note">
-                        {barcode || "Barkod yok"}{" "}
-                        {duplicates.has(barcode) ? " · Tekrarlanan barkod" : !p && " · Eşleşmedi"}
-                      </small>
-                    </td>
-                    <td>{p ? money(p.price_with_tax) : "—"}</td>
-                    <td>{p?.stock_quantity ?? "—"}</td>
-                    <td>
-                      {pet ? (
-                        <>
-                          <a className="jump" target="_blank" rel="noreferrer" href={pet.url}>
-                            {pet.price ? money(pet.price) : "Fiyat yok"} ↗
-                          </a>
-                          <small className="block note">
-                            {!fresh(pet.at) ? "Güncel değil" : pet.stock ? "Stokta" : "Stok yok"}
-                          </small>
-                          <details className="note">
-                            <summary>{date(pet.at)}</summary>
-                            {pet.changes.map(([t, v, s]) => (
-                              <p key={t}>
-                                {date(t)} · {v ? money(v) : "Fiyat yok"} · {s ? "Stokta" : "Tükendi"}
-                              </p>
-                            ))}
-                          </details>
-                        </>
-                      ) : (
-                        "Eşleşmedi"
-                      )}
-                    </td>
-                    <td>{min ? money(min) : "—"}</td>
-                    <td>
-                      {delta !== null ? (
-                        <span className={delta > 0 ? "pill neutral" : "pill"}>
-                          {delta > 0 ? "+" : ""}
-                          {delta.toFixed(1)}%
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        {!!filtered.length && (
+          <Comparison
+            key={JSON.stringify([page, petTab, search, filter])}
+            rows={filtered
+              .slice((page - 1) * 30, page * 30)
+              .map(({ name, barcode, product, pet, min }) => ({
+                name,
+                barcode,
+                product: product && {
+                  id: product.id,
+                  price: product.price_with_tax,
+                  stock: product.stock_quantity,
+                },
+                pet,
+                min,
+                duplicate: duplicates.has(barcode),
+                current: !!pet && fresh(pet.at),
+              }))}
+          />
+        )}
         {!filtered.length && <p className="note">Gösterilecek ürün bulunamadı.</p>}
         <nav className="desk-bar" aria-label="Katalog sayfaları">
           <span className="note">
@@ -254,6 +218,15 @@ export default function Catalog({
             )}
           </div>
         </nav>
+        <p className="note">
+          {index.completed
+            ? "Son tarama " + date(index.completed)
+            : index.started
+              ? "Katalog taranıyor · " + pets.length + " kayıt"
+              : "İlk Teleskop Pet taraması bekleniyor."}{" "}
+          {index.errors > 0 && index.errors + " sayfa okunamadı."} En düşük fiyat, son 72 saatte doğrulanan
+          stoktaki {petTab ? "Teleskop Pet teklifini" : "rakip tekliflerini"} esas alır.
+        </p>
       </section>
     </>
   );

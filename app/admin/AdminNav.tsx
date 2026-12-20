@@ -66,6 +66,20 @@ export default function AdminNav({ name }: { name: string }) {
   const current = sections.find((s) => s[0] === slug) ?? sections[0];
   const menu = useRef<HTMLDialogElement>(null);
   const first = name?.trim().split(" ")[0];
+  const search = (
+    <form action="/admin/rakipler" className="desk-search" role="search">
+      <input
+        type="search"
+        name="ara"
+        aria-label="Katalogda ürün veya barkod ara"
+        placeholder="Ürün veya barkod ara"
+        required
+      />
+      <button aria-label="Fiyat karşılaştırmak için ara">
+        <Icon name="search" />
+      </button>
+    </form>
+  );
   const nav = sections.map(([key, label, icon]) => (
     <Link
       key={key}
@@ -85,7 +99,9 @@ export default function AdminNav({ name }: { name: string }) {
         <div className="rail-head">
           <Link href="/admin" className="brand-mark" aria-label="Gri Akvaryum">
             <AppIcon name="fish" size={34} />
-            <span>Gri Akvaryum</span>
+            <span>
+              Gri Akvaryum<small>Yönetim paneli</small>
+            </span>
           </Link>
           <button
             type="button"
@@ -116,35 +132,37 @@ export default function AdminNav({ name }: { name: string }) {
             </svg>
           </button>
         </div>
+        {search}
         <nav id="desk-navigation" aria-label="Yönetim">
-          {nav}
+          <small>Mağaza</small>
+          {nav.slice(0, 5)}
+          <small>Yönetim</small>
+          {nav.slice(5)}
         </nav>
         <Link className="avatar" aria-label="Hesabım" href="/hesap" title={name}>
-          {first?.[0]?.toLocaleUpperCase("tr-TR") || "G"}
+          <b>{first?.[0]?.toLocaleUpperCase("tr-TR") || "G"}</b>
+          <span>
+            {first || "Hesabım"}
+            <small>Yönetici</small>
+          </span>
         </Link>
       </aside>
       <header className="desk-top">
-        <button className="round mobile-toggle" aria-label="Menüyü aç" onClick={() => menu.current?.showModal()}>
+        <button
+          className="round mobile-toggle"
+          aria-label="Menüyü aç"
+          onClick={() => menu.current?.showModal()}
+        >
           <Icon name="menu" />
         </button>
         <div className="welcome">
           <h1>{slug ? current[1] : first ? "Merhaba, " + first + "!" : "Genel bakış"}</h1>
           <p>{current[3]}</p>
         </div>
-        <form action="/admin/rakipler" className="desk-search" role="search">
-          <input
-            type="search"
-            name="ara"
-            aria-label="Katalogda ürün veya barkod ara"
-            placeholder="Ürün veya barkod ara"
-            required
-          />
-          <button aria-label="Fiyat karşılaştırmak için ara">
-            <Icon name="search" />
-          </button>
-        </form>
+
         <Link className="round" title="Mağazaya dön" aria-label="Mağazaya dön" href="/">
           <Icon name="store" />
+          <span>Mağazaya dön</span>
         </Link>
         <button
           type="button"
@@ -173,6 +191,7 @@ export default function AdminNav({ name }: { name: string }) {
             <Icon name="close" />
           </button>
         </div>
+        {search}
         <nav>{nav}</nav>
       </dialog>
     </>

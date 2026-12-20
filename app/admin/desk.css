@@ -1,23 +1,23 @@
 body:has(.desk) {
   --store-contact-height: 0px;
-  background: #eeede9;
+  background: #f6f6f7;
 }
 body:has(.desk) .store-topbar {
   display: none;
 }
 .desk {
-  --ink: #38644f;
-  --rule: #e9ebe7;
-  --muted: #676d68;
+  --ink: #264cca;
+  --rule: #ececef;
+  --muted: #62636b;
   --sheet: #fff;
-  --gap: clamp(14px, 1.35vw, 26px);
-  --pad: clamp(19px, 1.8vw, 34px);
-  --edge: clamp(22px, 2.3vw, 54px);
-  --radius: clamp(20px, 1.8vw, 34px);
+  --gap: 14px;
+  --pad: 18px;
+  --edge: 14px;
+  --radius: 14px;
   width: 100%;
   min-height: 100svh;
-  background: #eeede9;
-  color: #1a1d1b;
+  background: #f6f6f7;
+  color: #14151b;
   font-variant-numeric: tabular-nums;
   display: grid;
   grid-template-columns: 60px minmax(0, 1fr);
@@ -86,7 +86,7 @@ body:has(.desk) .store-topbar {
     position: relative;
   }
   .rail nav a:nth-last-child(2) {
-    margin-top: auto;
+    margin-top: 0;
   }
   .rail nav a span {
     position: absolute;
@@ -972,7 +972,7 @@ body:has(.desk) .store-topbar {
         align-items: start;
       }
       .desk-search {
-        width: 220px;
+        width: 100%;
       }
       .welcome p {
         display: none;
@@ -988,124 +988,472 @@ body:has(.desk) .store-topbar {
       }
     }
   }
-  .watchlist .period {
-    background: #f3f4f1;
+}
+
+.desk {
+  font-size: 13px;
+  .desk-top,
+  .workspace {
+    background: white;
+    padding: 16px 18px;
+    margin: 0;
   }
-  .watch-tools {
+  .desk-top {
+    border-radius: 18px 18px 0 0;
+    gap: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .workspace {
+    border-radius: 0 0 18px 18px;
+    align-self: stretch;
+  }
+  .welcome h1 {
+    font-size: 20px;
+    letter-spacing: -0.03em;
+  }
+  .welcome p {
+    font-size: 13px;
+    margin-top: 3px;
+  }
+  .round,
+  .desk-search,
+  & .action,
+  & .field {
+    border-radius: 8px;
+    border: 1px solid #e5e5ea;
+    padding: 8px 12px;
+    height: auto;
+    width: auto;
+    font-size: 13px;
+  }
+  .round {
     display: flex;
-    flex-wrap: wrap;
+    gap: 8px;
     align-items: center;
+    height: 37px;
+    padding: 9px;
+  }
+  .round svg,
+  .rail nav svg,
+  .desk-search svg,
+  .stat .disc svg {
+    width: 17px;
+    height: 17px;
+  }
+  .mobile-toggle {
+    display: none;
+  }
+  .rail {
     gap: 12px;
-    margin: 22px 0 12px;
   }
-  .watch-tools input {
-    flex: 1;
-    min-width: 160px;
+  .rail .brand-mark svg {
+    background: #3455ff;
+    color: white;
+    border-radius: 50%;
+    padding: 6px;
   }
-  .watchlist .report td {
+  .rail .brand-mark span,
+  .rail .avatar span {
     font-size: 14px;
+    color: #14151b;
+    line-height: 1.4;
   }
-  .watchlist .report .note {
+  .rail small {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+    display: block;
+  }
+  .rail .desk-search {
+    width: 100%;
+    padding: 0 6px;
+    gap: 5px;
+  }
+  .rail .desk-search button {
+    order: -1;
+    width: 25px;
+    height: 34px;
+    background: white;
+    color: var(--muted);
+  }
+  .rail .desk-search input {
     font-size: 12px;
   }
-  .watchlist .report details summary {
-    list-style: none;
+  .rail nav,
+  .rail[data-expanded="true"] nav {
+    background: transparent;
+    gap: 3px;
+    padding: 0;
+    border-radius: 0;
   }
-  .watchlist .report details[open] p {
-    white-space: normal;
-    min-width: 140px;
+  .rail nav small {
+    align-self: flex-start;
+    padding: 12px 9px 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
   }
-  .watchlist .report th:first-child {
-    width: 42%;
+  .rail nav a,
+  .rail[data-expanded="true"] nav a {
+    height: 37px;
+    border-radius: 8px;
+    color: #44454b;
   }
-  @media (max-width: 670px) {
-    .watchlist .period a {
-      font-size: 12px;
-      padding: 7px 10px;
+  .rail[data-expanded="true"] nav a span {
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .rail nav a[aria-current],
+  .rail nav a:hover,
+  .rail nav a[aria-current]:hover {
+    background: white;
+    color: #13131a;
+    box-shadow: 0 1px 4px #1e213009;
+  }
+  .rail nav a[aria-current] svg {
+    color: #3455ff;
+  }
+  .rail-switch {
+    border: none;
+    background: transparent;
+    color: #52525b;
+  }
+  .rail .avatar {
+    display: flex;
+    gap: 9px;
+    width: auto;
+    background: none;
+  }
+  .avatar b {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    background: #e3e7ff;
+    color: #3445b7;
+    border-radius: 50%;
+  }
+  .rail[data-expanded="false"] :is(.avatar span, nav small, .desk-search) {
+    display: none;
+  }
+  .rail[data-expanded="false"] .rail-switch {
+    right: -12px;
+    top: 35px;
+    background: white;
+  }
+  .rail[data-expanded="true"] nav {
+    overflow: auto;
+    min-height: 0;
+  }
+  .metrics {
+    gap: 10px;
+  }
+  .metrics .stat {
+    background: #f7f7f8;
+    padding: 16px;
+    gap: 16px;
+    border-radius: 13px;
+  }
+  .metrics .stat:hover {
+    box-shadow: inset 0 0 0 1px #dae0ff;
+  }
+  .metrics .stat .stat-top {
+    font-size: 13px;
+    gap: 9px;
+    flex-direction: row;
+    align-items: center;
+    font-weight: 550;
+  }
+  .stat .stat-go {
+    display: none;
+  }
+  .metrics .stat .disc {
+    width: 28px;
+    height: 28px;
+    background: white;
+    color: #3754f3;
+  }
+  .metrics .stat:nth-child(2) .disc {
+    color: #7554d6;
+  }
+  .metrics .stat:nth-child(3) .disc {
+    color: #008960;
+  }
+  .metrics .stat:nth-child(4) .disc {
+    color: #d53946;
+  }
+  .stat-bottom strong {
+    font-size: clamp(22px, 2vw, 32px);
+  }
+  .stat-bottom .note {
+    font-size: 12px;
+  }
+  & .section-title {
+    font-size: 16px;
+  }
+  & .panel,
+  .split > section,
+  .split > div {
+    border: 1px solid var(--rule);
+  }
+  & .action {
+    background: #263fc1;
+    color: white;
+  }
+  .catalog-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  & .watchlist {
+    padding: 0;
+  }
+  .watchlist > .desk-bar,
+  .watch-tools,
+  .sources {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+  }
+  .watchlist > .desk-bar:first-child {
+    padding-block: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .watchlist .period {
+    background: none;
+    gap: 18px;
+    padding: 0;
+  }
+  .watchlist .period :is(a, button) {
+    background: none;
+    color: #57585e;
+    border-radius: 0;
+    font-size: 13px;
+    padding: 13px 0;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+  .watchlist .period :is(.selected, [aria-pressed="true"]) {
+    border-color: #191a21;
+    color: #14151b;
+    font-weight: 600;
+  }
+  .watchlist > .note {
+    padding: 0 16px 12px;
+    font-size: 12px;
+  }
+  .watch-tools .count {
+    margin-right: auto;
+    font-weight: 500;
+  }
+  .watch-tools input {
+    width: min(26vw, 320px);
+  }
+  .comparison {
+    display: grid;
+    grid-template-columns: 46% 54%;
+    border-block: 1px solid var(--rule);
+  }
+  .choices {
+    height: clamp(390px, calc(100dvh - 350px), 780px);
+    overflow: auto;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+  }
+  .choice-caption {
+    background: #eef1ff;
+    color: #314697;
+    font-size: 12px;
+    padding: 8px 16px;
+    font-weight: 550;
+  }
+  .choices button {
+    display: flex;
+    text-align: left;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--rule);
+    padding: 14px;
+    width: 100%;
+    border-left: 3px solid transparent;
+  }
+  .choices button:hover {
+    background: #fafafa;
+  }
+  .choices button[aria-pressed="true"] {
+    background: #f5f7ff;
+    border-left-color: #3455ff;
+  }
+  .choices button svg {
+    color: #60616b;
+    flex: none;
+  }
+  .choices b,
+  .item-title h2 {
+    font-weight: 550;
+    overflow-wrap: anywhere;
+  }
+  .choices small {
+    display: block;
+    font-size: 12px;
+    color: #666772;
+    margin-top: 4px;
+  }
+  .choices em {
+    margin-left: auto;
+    color: #167555;
+    font-style: normal;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .choices em[data-high="true"] {
+    color: #b82838;
+  }
+  .comparison article {
+    padding: 20px;
+    border-left: 1px solid var(--rule);
+    min-width: 0;
+  }
+  .item-title {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-size: 16px;
+  }
+  .item-title .disc {
+    background: #f3f4f6;
+    color: #444;
+  }
+  .compare-prices {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 14px 0;
+    margin-top: 20px;
+    color: #60616b;
+    font-size: 12px;
+  }
+  .compare-prices div {
+    padding: 0 10px;
+    overflow-wrap: anywhere;
+  }
+  .compare-prices div + div {
+    border-left: 1px solid var(--rule);
+  }
+  .compare-prices b {
+    display: block;
+    font-size: 16px;
+    margin: 5px 0;
+    color: #13141a;
+    font-weight: 600;
+  }
+  .comparison .period {
+    border-bottom: 1px solid var(--rule);
+    border-radius: 0;
+  }
+  .insight {
+    padding: 15px;
+    border-radius: 12px;
+    background: #f2f4ff;
+    margin: 16px 0;
+  }
+  .insight b {
+    display: block;
+    font-size: 12px;
+    color: #2d409d;
+    margin-bottom: 5px;
+  }
+  .sources {
+    padding: 16px 0 0;
+    gap: 18px;
+  }
+  @media (max-width: 980px) {
+    &:has(.rail[data-expanded]) .metrics.catalog-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .watch-tools .field {
-      width: 100%;
+    .comparison article {
+      padding: 12px;
     }
-    .watchlist .report :is(th, td):first-child {
-      min-width: 125px;
-      max-width: 140px;
+    .compare-prices b {
+      font-size: 14px;
     }
   }
-
-  @media (max-width: 670px) {
-    .watchlist .flow {
-      overflow: visible;
+  @media (max-width: 900px) {
+    .comparison {
+      grid-template-columns: 100%;
     }
-    .watchlist .report,
-    .watchlist .report tbody {
-      display: block;
+    .choices {
+      height: 280px;
     }
-    .watchlist .report thead {
-      display: block;
-    }
-    .watchlist .report th:not(:first-child) {
-      display: none;
-    }
-    .watchlist .report :is(th, td):first-child {
-      position: static;
-      min-width: 0;
-      max-width: none;
-      width: auto;
-      background: none;
-      padding: 0;
-    }
-    .watchlist .report tbody tr {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      padding: 16px 0;
+    .comparison article {
+      border-left: none;
       border-top: 1px solid var(--rule);
     }
-    .watchlist .report td {
-      display: block;
+  }
+  @media (max-width: 800px) {
+    & {
+      padding: 6px;
+    }
+    .mobile-toggle {
+      display: grid;
+    }
+    .fullscreen,
+    .round span {
+      display: none;
+    }
+    .workspace,
+    .desk-top {
+      padding: 12px;
+    }
+  }
+  @media (max-width: 670px) {
+    .metrics .stat {
+      padding: 10px;
+      gap: 6px;
+    }
+    .catalog-stats .stat {
+      flex-direction: column;
+      align-items: start;
+    }
+    .catalog-stats .stat-bottom {
       text-align: left;
-      border: none;
-      white-space: normal;
-      padding: 0;
     }
-    .watchlist .report td:first-child {
-      grid-column: 1/-1;
+    .catalog-stats .stat .disc,
+    .watchlist > .desk-bar:first-child > .jump {
+      display: none;
     }
-    .watchlist .report td:nth-child(4) {
-      grid-column: 2;
-      grid-row: 2/4;
+    .watch-tools {
+      padding: 10px;
+      gap: 6px;
     }
-    .watchlist .report td::before {
-      font-size: 11px;
-      color: var(--muted);
-      display: block;
-      margin-bottom: 3px;
+    .watch-tools .field {
+      flex: 1;
+      min-width: 130px;
     }
-    .watchlist .report td:nth-child(2)::before {
-      content: "Bizim fiyat";
+    .watch-tools input.field {
+      flex-basis: 100%;
     }
-    .watchlist .report td:nth-child(3)::before {
-      content: "Bizim stok";
+    .watch-tools .count {
+      width: 100%;
     }
-    .watchlist .report td:nth-child(4)::before {
-      content: "Teleskop Pet";
+    .watchlist .period {
+      gap: 12px;
     }
-    .watchlist .report td:nth-child(5)::before {
-      content: "En düşük";
+    .compare-prices div {
+      padding: 0 5px;
     }
-    .watchlist .report td:nth-child(6)::before {
-      content: "Farkımız";
+    .compare-prices b {
+      font-size: 12px;
     }
-    .watchlist .report details[open] p {
-      min-width: 0;
+    .choices button {
+      padding: 10px 8px;
+      gap: 6px;
     }
-    .watchlist .report .pill {
-      display: inline-block;
+    .choices button svg {
+      display: none;
     }
-    .watchlist .report th:first-child {
-      display: block;
-      text-align: left;
-      padding: 6px 0;
+    .item-title {
+      font-size: 14px;
     }
   }
 }
