@@ -9,7 +9,8 @@ import {
   type OrderRecord,
   type OrderStatus,
 } from "@/lib/order-types";
-import { checkPaymentAction, reconcileAction, updateOrderStatusAction } from "./actions";
+import { openCardOrder, canRemind } from "@/lib/order-types";
+import { remindAction, checkPaymentAction, reconcileAction, updateOrderStatusAction } from "./actions";
 import { GROUP_HINTS, GROUP_LABELS, orderGroup, type OrderGroup } from "./order-groups";
 
 function formatTL(value: number): string {
@@ -51,7 +52,7 @@ function whatsappLink(phone: string) {
   return `https://wa.me/${digits}`;
 }
 
-type Panel = null | "status" | "submission" | "payment";
+type Panel = null | "status" | "submission" | "payment" | "unpaid";
 
 export default function OrderCard({ order }: { order: OrderRecord }) {
   const currentStatus: OrderStatus = order.status ?? "yeni";
@@ -68,6 +69,7 @@ export default function OrderCard({ order }: { order: OrderRecord }) {
   const [notify, setNotify] = useState(true);
   const [reference, setReference] = useState("");
   const [checkNote, setCheckNote] = useState("");
+  const [remind,setRemind]=useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
   const [details, setDetails] = useState(false);
@@ -93,7 +95,7 @@ export default function OrderCard({ order }: { order: OrderRecord }) {
     });
   };
 
-  const saveCheck = (kind: "submission" | "payment") => {
+  const saveCheck = (kind: "submission" | "payment" | "unpaid") => {
     setFeedback(null);
     const data = new FormData();
     data.set("kind", kind);
@@ -101,10 +103,11 @@ export default function OrderCard({ order }: { order: OrderRecord }) {
     data.set("total", String(order.total));
     data.set("reference", reference);
     data.set("note", checkNote);
+    if(kind==="unpaid" && remind)data.set("remind","on");
     if (confirmed) data.set("confirmed", "on");
     startTransition(async () => {
       const result = await reconcileAction({}, data);
-      setFeedback({ ok: result.ok === true, message: result.ok ? (kind === "payment" ? "Tahsilat kaydedildi" : "Aktarım onaylandı") : `${result.error}` });
+      setFeedback({ ok: result.ok === true, message: result.ok ? (kind === "unpaid" ? (remind?"Kayıt güncellendi ve hesap bildirimi eklendi.":"Ödeme alınmadı olarak kaydedildi.") : kind === "payment" ? "Tahsilat kaydedildi" : "Aktarım onaylandı") : `${result.error}` });
       if (result.ok) { setReference(""); setCheckNote(""); setConfirmed(false); setPanel(null); }
     });
   };
@@ -116,6 +119,7 @@ export default function OrderCard({ order }: { order: OrderRecord }) {
   const paymentBadge =
     order.paymentStatus === "odendi"
       ? { text: order.paymentMethod === "iyzico" ? "Kartla ödendi" : "Ödendi", cls: "bg-teal-500/20 text-teal-300" }
+      : order.paymentStatus === "basarisiz" ? {text:"Ödeme alınmadı",cls:"bg-orange-500/20 text-orange-300"}
       : group === "kart-bekliyor"
         ? { text: "Ödeme doğrulanmadı", cls: "bg-slate-500/20 text-slate-300" }
         : { text: "Ödeme bekleniyor", cls: "bg-orange-500/20 text-orange-300" };
@@ -139,7 +143,7 @@ export default function OrderCard({ order }: { order: OrderRecord }) {
             <button type="button" onClick={copyId} className="font-mono hover:text-foreground" title="Sipariş numarasını kopyala">
               {order.id} {copied ? "✓ kopyalandı" : "⧉"}
             </button>
-            <span>Durum: {ORDER_STATUS_LABELS[currentStatus]}</span>
+            <span>Durum: {openCardOrder(order) ? "Ödeme tamamlanmadı" : ORDER_STATUS_LABELS[currentStatus]}</span>
           </div>
         </div>
         <div className="text-right">
@@ -182,10 +186,21 @@ export default function OrderCard({ order }: { order: OrderRecord }) {
 
       {/* Hızlı aksiyonlar */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {order.paymentMethod === "iyzico" && order.paymentStatus !== "odendi" && <button type="button" className={secondaryButton} disabled={pending} onClick={() => startTransition(async () => {
+        {order.paymentMethod === "iyzico" && order.paymentStatus !== "odendi" && order.paymentStatus !== "basarisiz" && <button type="button" className={secondaryButton} disabled={pending} onClick={() => startTransition(async () => {
           const result = await checkPaymentAction(order.id);
-          setFeedback({ ok: Boolean(result.ok), message: result.error ?? "Ödeme durumu güncellendi." });
+          setFeedback({ ok: Boolean(result.ok), message: result.error ?? result.message ?? "Kontrol tamamlandı." });
         })}>{pending ? "Kontrol ediliyor…" : "Ödeme sonucunu kontrol et"}</button>}
+        {openCardOrder(order) && order.paymentStatus !== "basarisiz" && <button type="button" className={secondaryButton} disabled={pending} onClick={()=>{
+          setRemind(false); setConfirmed(false); setReference(""); setCheckNote(""); setFeedback(null); setPanel(panel==="unpaid"?null:"unpaid");
+        }}>Ödeme alınmadı</button>}
+        {canRemind(order) && (order.reminderAt ? <span className="note">Hesap bildirimi · {formatDate(order.reminderAt)}</span> :
+          <button className={primaryButton} disabled={pending} type="button" onClick={()=>{
+            if(!window.confirm("Müşterinin hesabında ve sepetinde ödeme hatırlatması gösterilsin mi?"))return;
+            startTransition(async()=>{
+              const result=await remindAction(order.id);
+              setFeedback({ok:!!result.ok,message:result.error??"Hatırlatma müşterinin hesabına eklendi."});
+            });
+          }}>Sepet hatırlatması gönder</button>)}
         {group === "kontrol" && order.submission && order.submission !== "sent" && (
           <button type="button" className={primaryButton} onClick={() => { setFeedback(null); setPanel(panel === "submission" ? null : "submission"); }}>
             EasyTrade&apos;de gördüm, onayla
@@ -257,31 +272,35 @@ export default function OrderCard({ order }: { order: OrderRecord }) {
       )}
 
       {/* Aktarım onayı / tahsilat kaydı */}
-      {(panel === "submission" || panel === "payment") && (
+      {(panel === "submission" || panel === "payment" || panel === "unpaid") && (
         <div className="mt-4 space-y-3 rounded-xl border border-amber-400/30 bg-amber-400/5 p-4">
           <p className="text-sm text-muted">
-            {panel === "submission"
+            {panel === "unpaid" ? "iyzico’da bu siparişin tüm denemelerini kontrol edin. Bekleyen provizyon veya tahsilat varsa işlemi durdurun. Bu kayıt müşteriye yeniden ödeme imkânı verir." : panel === "submission"
               ? "EasyTrade panelinde bu müşterinin siparişini bulun. Varsa EasyTrade sipariş numarasını yazıp onaylayın. Yoksa onaylamayın; müşteriyi arayıp siparişi iptal edin."
               : <>Banka hesabınıza <strong className="text-foreground">{formatTL(order.total)}</strong> geldiğini (veya elden alındığını) kontrol edin. Bu işlem para çekmez, yalnızca kayıt tutar.</>}
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className={labelClass}>{panel === "submission" ? "EasyTrade sipariş no" : "Dekont / işlem no"}</label>
-              <input value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} placeholder={panel === "submission" ? "ET-12345" : "Havale açıklaması, dekont no veya \"elden\""} className={inputClass} />
+              <label className={labelClass}>{panel === "unpaid" ? "iyzico kontrol referansı" : panel === "submission" ? "EasyTrade sipariş no" : "Dekont / işlem no"}</label>
+              <input value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} placeholder={panel === "unpaid" ? "Kontrol edilen işlem veya sepet no" : panel === "submission" ? "ET-12345" : "Havale açıklaması, dekont no veya \"elden\""} className={inputClass} />
             </div>
             <div>
               <label className={labelClass}>Not (en az 10 karakter)</label>
-              <input value={checkNote} onChange={(e) => setCheckNote(e.target.value)} maxLength={500} placeholder={panel === "submission" ? "EasyTrade panelinde sipariş mevcut" : "Ziraat hesabına havale geldi"} className={inputClass} />
+              <input value={checkNote} onChange={(e) => setCheckNote(e.target.value)} maxLength={500} placeholder={panel === "unpaid" ? "Kontrol sonucu" : panel === "submission" ? "EasyTrade panelinde sipariş mevcut" : "Ziraat hesabına havale geldi"} className={inputClass} />
             </div>
           </div>
           <label className="flex cursor-pointer items-center gap-2 text-xs text-muted">
             <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="h-4 w-4 cursor-pointer accent-cyan-400" />
-            {panel === "submission" ? "EasyTrade'de siparişi kendim gördüm." : "Tutarın hesaba geçtiğini kendim kontrol ettim."}
+            {panel === "unpaid" ? "iyzico’da tahsilat ve bekleyen provizyon olmadığını doğruladım." : panel === "submission" ? "EasyTrade'de siparişi kendim gördüm." : "Tutarın hesaba geçtiğini kendim kontrol ettim."}
           </label>
+          {panel==="unpaid" && order.userId && <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={remind} onChange={e=>setRemind(e.target.checked)}/>
+            Hesabım ve Sepetim sayfalarına ödeme hatırlatması ekle
+          </label>}
           <div className="flex justify-end gap-2">
             <button type="button" className={secondaryButton} onClick={() => setPanel(null)}>Vazgeç</button>
             <button type="button" className={primaryButton} disabled={pending || !confirmed || reference.trim().length < 3 || checkNote.trim().length < 10} onClick={() => saveCheck(panel)}>
-              {pending ? "Kaydediliyor..." : panel === "submission" ? "Aktarımı onayla" : "Tahsilatı kaydet"}
+              {pending ? "Kaydediliyor..." : panel === "unpaid" ? "Ödeme alınmadı olarak kaydet" : panel === "submission" ? "Aktarımı onayla" : "Tahsilatı kaydet"}
             </button>
           </div>
         </div>
@@ -290,6 +309,7 @@ export default function OrderCard({ order }: { order: OrderRecord }) {
       {/* Ayrıntılar: geçmiş, ödeme kanıtı, serbest durum seçimi */}
       {details && (
         <div className="mt-4 space-y-3 border-t border-cyan-400/10 pt-4 text-xs text-muted">
+          {order.unpaidReview && <p>Ödeme kontrolü · {formatDate(order.unpaidReview.at)} · {order.unpaidReview.reference} · {order.unpaidReview.note}</p>}
           {order.paymentEvidence && (
             <p>Tahsilat kaydı: {order.paymentEvidence.actor === "iyzico" ? "iyzico" : "yönetici"} · ref. {order.paymentEvidence.reference} · {formatDate(order.paymentEvidence.at)}</p>
           )}

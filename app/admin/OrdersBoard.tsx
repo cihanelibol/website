@@ -198,7 +198,7 @@ export default function OrdersBoard({ orders }: { orders: OrderRecord[] }) {
                   {o.paymentStatus === "odendi"
                     ? "Ödendi"
                     : o.paymentStatus === "basarisiz"
-                      ? "Başarısız"
+                      ? o.reminderAt ? "Hatırlatma eklendi" : "Ödeme alınmadı"
                       : "Ödeme bekliyor"}
                 </span>
                 <span className="min-w-36 font-semibold text-teal-300">

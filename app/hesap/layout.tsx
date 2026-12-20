@@ -1,3 +1,4 @@
+import OrderReminders from "@/components/OrderReminders";
 import { redirect } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -27,6 +28,7 @@ export default async function HesapLayout({
         <h1 className="font-display mb-8 text-2xl font-bold tracking-tight sm:text-4xl">
           Hesabım
         </h1>
+        {session && <OrderReminders uid={session.uid} />}
         <div className="lg:grid lg:grid-cols-[240px_1fr] lg:items-start lg:gap-8">
           <HesapNav userName={session.name} isAdmin={isAdmin} />
           <div className="min-w-0">{children}</div>

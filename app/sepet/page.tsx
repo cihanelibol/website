@@ -1,3 +1,4 @@
+import OrderReminders from "@/components/OrderReminders";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -44,6 +45,7 @@ export default async function SepetPage() {
             Sepetim
           </h1>
         </div>
+        {session && <OrderReminders uid={session.uid} />}
         <SepetClient
           addresses={addresses}
           profile={profile}

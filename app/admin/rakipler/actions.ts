@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { requireFreshAdmin } from "@/lib/auth";
 import { guardRate } from "@/lib/security";
 import { getProduct } from "@/lib/easytrade";
-import { secureUrl } from "@/lib/market";
+import { automatic, secureUrl } from "@/lib/market";
 import { checkListing, listings, record } from "@/lib/market-store";
 export async function saveQuote(form: FormData) {
   const admin = await requireFreshAdmin();
@@ -18,7 +18,13 @@ export async function saveQuote(form: FormData) {
     if (!Number.isSafeInteger(id) || id < 1 || !url) throw Error();
     const p = await getProduct(id);
     if (!p?.barcode || p.id !== id) throw Error();
-    if (form.get("mode") === "check") {
+    if (form.get("mode") === "track") {
+      if (!automatic(url.href)) throw Error();
+      const existing = (await listings()).find((x) => x.id === id && x.url === url.href);
+      status = (await checkListing(existing ?? { id, barcode: p.barcode, url: url.href, history: [] }, p))
+        ? "ok"
+        : "belirsiz";
+    } else if (form.get("mode") === "check") {
       let row = (await listings()).find((x) => x.id === id && x.url === url.href);
       if (!row && url.origin === origin && (await petIndex()).items[url.href]?.barcode === p.barcode)
         row = { id, barcode: p.barcode, url: url.href, history: [] };

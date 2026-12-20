@@ -56,6 +56,8 @@ export type OrderRecord = {
   paymentSandbox?: boolean;
   submission?: "pending" | "sent" | "unknown";
   providerReference?: string;
+  unpaidReview?: { actor: string; at: string; reference: string; note: string };
+  reminderAt?: string;
   paymentEvidence?: { actor: string; at: string; reference: string; note: string };
   reconciliation?: { actor: string; at: string; reference: string; note: string };
   /** Sipariş durumu (eski kayıtlarda olmayabilir; "yeni" varsayılır) */
@@ -66,3 +68,12 @@ export type OrderRecord = {
   history?: { status: OrderStatus; at: string; note?: string; actor?: string }[];
   createdAt: string;
 };
+
+export function openCardOrder(o: OrderRecord) {
+  return o.paymentMethod === "iyzico" && !o.paymentSandbox && o.kind !== "payment-test" &&
+    !o.submission && !o.paymentEvidence && (o.status ?? "yeni") === "yeni" && o.paymentStatus !== "odendi";
+}
+
+export function canRemind(o: OrderRecord) {
+  return openCardOrder(o) && !!o.userId && o.paymentStatus === "basarisiz";
+}

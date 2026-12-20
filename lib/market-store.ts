@@ -25,7 +25,10 @@ export async function record(listing: Listing, quote?: Quote, failed = false, at
     return { value, result: undefined };
   });
 }
-export async function checkListing(row: Listing, product: { barcode: string | null; price_with_tax: number }) {
+export async function checkListing(
+  row: Listing,
+  product: { barcode: string | null; price_with_tax: number },
+) {
   if (!automatic(row.url) || !product.barcode || product.barcode !== row.barcode) return false;
   const at = Date.now();
   let result;
@@ -49,9 +52,13 @@ export async function checkListing(row: Listing, product: { barcode: string | nu
         html += decoder.decode(part.value, { stream: true });
       }
       await reader.cancel();
-      result = parseQuote(html, row.barcode);
+      result = parseQuote(html, row.barcode, new URL(row.url).hostname);
     }
   } catch {}
+  if (!result && row.history[0]?.manual) {
+    await record(row, undefined, false, at);
+    return false;
+  }
   await record(row, result ? { ...result, at, own: product.price_with_tax } : undefined, !result, at);
   return !!result;
 }
@@ -60,23 +67,27 @@ export async function refreshMarket() {
   const products = await getAllProducts(true);
   const catalog = new Map(products.map((p) => [p.id, p]));
   const date = dayKey();
-  const snapshot: Snapshot = Object.fromEntries(products.map((p) => [p.id, [p.price_with_tax, p.stock_quantity]]));
+  const snapshot: Snapshot = Object.fromEntries(
+    products.map((p) => [p.id, [p.price_with_tax, p.stock_quantity]]),
+  );
   if (products.length)
     await updateJson<Record<string, Snapshot>, void>("stock-history.json", {}, (value) => {
       value[date] = snapshot;
       for (const k of Object.keys(value).sort().reverse().slice(31)) delete value[k];
       return { value, result: undefined };
     });
-  const rows = (await listings())
-    .filter(
-      (r) =>
-        automatic(r.url) &&
-        catalog.get(r.id)?.barcode === r.barcode &&
-        (!r.checked || Date.now() - r.checked > 23 * 3600000),
-    )
-    .sort((a, b) => (a.checked ?? 0) - (b.checked ?? 0))
-    .slice(0, 8);
+  return refreshOffers(catalog);
+}
+export async function refreshOffers(
+  catalog?: Map<number, { barcode: string | null; price_with_tax: number }>,
+) {
+  const due = (await listings())
+    .filter((r) => automatic(r.url) && (!r.checked || Date.now() - r.checked > 23 * 3600000))
+    .sort((a, b) => (a.checked ?? 0) - (b.checked ?? 0));
+  if (!due.length) return { verified: 0, checked: 0, products: catalog?.size ?? 0 };
+  const products = catalog ?? new Map((await getAllProducts()).map((p) => [p.id, p]));
+  const rows = due.filter((r) => products.get(r.id)?.barcode === r.barcode).slice(0, 8);
   let verified = 0;
-  for (const row of rows) if (await checkListing(row, catalog.get(row.id)!)) verified++;
-  return { verified, checked: rows.length, products: products.length };
+  for (const row of rows) if (await checkListing(row, products.get(row.id)!)) verified++;
+  return { verified, checked: rows.length, products: products.size };
 }

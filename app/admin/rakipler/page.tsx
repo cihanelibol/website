@@ -9,14 +9,18 @@ import { requireAdmin } from "@/lib/auth";
 import { getAllProducts } from "@/lib/easytrade";
 const money = (value: number) => value.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
 import { listings } from "@/lib/market-store";
-import { automatic, comparable, median } from "@/lib/market";
+import { shop, searches, automatic, comparable, median } from "@/lib/market";
 import { readJson } from "@/lib/storage";
 import type { Snapshot } from "@/lib/market-store";
 import type { Query } from "../reports";
 import { saveQuote } from "./actions";
 import Link from "next/link";
 const date = (t: number) =>
-  new Date(t).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" });
+  new Date(t).toLocaleString("tr-TR", {
+    timeZone: "Europe/Istanbul",
+    dateStyle: "short",
+    timeStyle: "short",
+  });
 export default async function Market({ searchParams }: Query) {
   await requireAdmin();
   const q = await searchParams;
@@ -38,7 +42,13 @@ export default async function Market({ searchParams }: Query) {
   const history = await readJson<Record<string, Snapshot>>("stock-history.json", {});
   const p = catalog.get(id);
   const photo = p ? primaryImage(p) : null;
-  const rows = all.filter((x) => x.id === id);
+  const rows = all
+    .filter((x) => x.id === id)
+    .sort(
+      (a, b) =>
+        Number(comparable(b, p?.barcode ?? null)) - Number(comparable(a, p?.barcode ?? null)) ||
+        (a.history[0]?.price ?? Infinity) - (b.history[0]?.price ?? Infinity),
+    );
   const prices = rows.filter((x) => comparable(x, p?.barcode ?? null)).map((x) => x.history[0].price);
   const mid = median(prices);
   return (
@@ -132,6 +142,16 @@ export default async function Market({ searchParams }: Query) {
             <h2 className="section-title">Rakip teklifleri</h2>
             <span className="pill">{rows.length} bağlantı</span>
           </div>
+          {p && (
+            <div className="sources">
+              Ürünü ara{" "}
+              {searches(p.name).map(([label, url]) => (
+                <a key={label} className="jump" target="_blank" rel="noreferrer" href={url}>
+                  {label} ↗
+                </a>
+              ))}
+            </div>
+          )}
           {!rows.length && <p className="note">Bu ürüne henüz rakip eklenmedi.</p>}
           <p className="note">
             Yalnızca aynı barkodla son 72 saatte doğrulanan, stokta olan teklifler. Kargo hariç.
@@ -146,7 +166,7 @@ export default async function Market({ searchParams }: Query) {
                     {new URL(row.url).hostname.replace(/^www\./, "")[0].toLocaleUpperCase("tr-TR")}
                   </span>
                   <a className="jump flex-1" href={row.url} rel="noreferrer" target="_blank">
-                    {new URL(row.url).origin === origin ? "Teleskop Pet" : new URL(row.url).hostname} ↗
+                    {shop(row.url)} ↗
                   </a>
                   <strong>{latest?.price ? money(latest.price) : "—"}</strong>
                   <span className={ok ? "pill" : "pill neutral"}>
@@ -197,6 +217,23 @@ export default async function Market({ searchParams }: Query) {
           {p?.barcode && (
             <details className="mt-6" open={!rows.length}>
               <summary className="jump">Rakip ekle veya fiyat güncelle</summary>
+              <form action={saveQuote} className="grid gap-2 my-4">
+                <input type="hidden" name="mode" value="track" />
+                <input type="hidden" name="id" value={id} />
+                <input
+                  type="url"
+                  className="field"
+                  required
+                  name="url"
+                  placeholder="Hepsiburada, Trendyol, n11 veya pet mağazası ürün linki"
+                  aria-label="Takip bağlantısı"
+                />
+                <button className="action">Barkodla kontrol et ve takibe al</button>
+                <p className="note">
+                  Pazaryeri erişimi engellerse fiyatı aşağıdan elle kaydedin. Doğrulanamayan fiyatlar
+                  sıralamaya girmez.
+                </p>
+              </form>
               <form action={saveQuote} className="grid gap-3 mt-4 max-w-xl text-sm">
                 <input type="hidden" name="id" value={id} />
                 <input

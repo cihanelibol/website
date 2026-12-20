@@ -2,7 +2,7 @@ import Comparison from "./Comparison";
 import SyncPet from "./SyncPet";
 import { dayKey } from "@/lib/retail";
 import Link from "next/link";
-import { comparable, fresh, type Listing } from "@/lib/market";
+import { markets, domain, ranked, comparable, fresh, type Listing } from "@/lib/market";
 import { ambiguousCodes, origin, type PetIndex, type PetEntry } from "@/lib/teleskop";
 import { Stat } from "../Widgets";
 import type { Query } from "../reports";
@@ -44,6 +44,7 @@ export default function Catalog({
   const pets = Object.values(index.items);
   const duplicates = new Set([...ambiguousCodes(pets), ...ambiguousCodes([...catalog.values()])]);
   const petTab = q.katalog === "teleskop";
+  const source = typeof q.magaza === "string" && /^[a-z0-9.-]+$/.test(q.magaza) ? q.magaza : "";
   const filter = typeof q.filtre === "string" ? q.filtre : "";
   const search = typeof q.ara === "string" ? q.ara.trim() : "";
   const terms = norm(search).split(/\s+/);
@@ -59,7 +60,9 @@ export default function Catalog({
   }
   function build(product?: Product, pet?: PetEntry): Row {
     const links = product ? (grouped.get(product.id) ?? []) : [];
-    const valid = links.filter((x) => (!pet || x.url === pet.url) && comparable(x, product?.barcode ?? null));
+    const valid = links.filter(
+      (x) => (!source || domain(x.url) === source) && comparable(x, product?.barcode ?? null),
+    );
     let entry = pet ?? links.map((x) => index.items[x.url]).find((x) => x && x.barcode === product?.barcode);
     const latest = links.find((x) => x.url === entry?.url)?.history[0];
     if (entry && latest && latest.at > entry.at)
@@ -85,6 +88,14 @@ export default function Catalog({
   const above = (r: Row) => !!r.product && !!r.min && r.product.price_with_tax > r.min;
   const filtered = rows
     .filter((r) => {
+      if (source && !r.links.some((x) => domain(x.url) === source && x.barcode === r.product?.barcode))
+        return false;
+      if (
+        filter === "multiple" &&
+        new Set(r.links.filter((x) => comparable(x, r.product?.barcode ?? null)).map((x) => domain(x.url)))
+          .size < 2
+      )
+        return false;
       if (filter === "matched" && (!r.pet || !r.product)) return false;
       if (filter === "missing" && r.pet && r.product) return false;
       if (filter === "higher" && !above(r)) return false;
@@ -103,6 +114,7 @@ export default function Catalog({
   function url(n: number, tp = petTab, kind = filter) {
     const params = new URLSearchParams({ katalog: tp ? "teleskop" : "gri", sayfa: String(n) });
     if (kind) params.set("filtre", kind);
+    if (source) params.set("magaza", source);
     if (search) params.set("ara", search);
     return "/admin/rakipler?" + params;
   }
@@ -127,7 +139,7 @@ export default function Catalog({
           label="Ortak ürünler"
           icon="filter"
           value={new Set([...matched.values()].map((p) => p.id)).size}
-          detail="Barkod eşleşmesi"
+          detail="Teleskop ile eşleşen"
           href={url(1, false, "matched")}
         />
         <Stat
@@ -155,7 +167,7 @@ export default function Catalog({
         {(!index.completed || dayKey(index.completed) !== dayKey()) && (
           <SyncPet started={!!index.queue.length} />
         )}
-        <form key={search + filter + petTab} className="watch-tools">
+        <form key={search + filter + petTab + source} className="watch-tools">
           <strong className="count">{filtered.length} ürün</strong>
           <input name="katalog" type="hidden" value={petTab ? "teleskop" : "gri"} />
           <input
@@ -166,15 +178,24 @@ export default function Catalog({
             placeholder="Ürün veya barkod ara"
             aria-label="Listede ara"
           />
+          <select name="magaza" className="field" aria-label="Mağaza" defaultValue={source}>
+            <option value="">Tüm mağazalar</option>
+            {[...new Set([...Object.keys(markets), ...all.map((x) => domain(x.url))])].map((host) => (
+              <option key={host} value={host}>
+                {markets[host] ?? host}
+              </option>
+            ))}
+          </select>
           <select name="filtre" defaultValue={filter} className="field" aria-label="Teklif filtresi">
             <option value="">Tüm ürünler</option>
-            <option value="matched">Ortak ürünler</option>
+            <option value="multiple">En az iki mağaza</option>
+            <option value="matched">Teleskop ile ortak</option>
             <option value="missing">Eşleşmeyenler</option>
             <option value="higher">Bizde daha pahalı</option>
             <option value="stock">Teleskop Pet’te stokta</option>
           </select>
           <button className="action">Uygula</button>
-          {(filter || search) && (
+          {(filter || search || source) && (
             <Link className="jump" href={petTab ? "?katalog=teleskop" : "/admin/rakipler"}>
               Temizle
             </Link>
@@ -182,10 +203,12 @@ export default function Catalog({
         </form>
         {!!filtered.length && (
           <Comparison
-            key={JSON.stringify([page, petTab, search, filter])}
+            key={JSON.stringify([page, petTab, search, filter, source])}
             rows={filtered
               .slice((page - 1) * 30, page * 30)
-              .map(({ name, barcode, product, pet, min }) => ({
+              .map(({ name, barcode, product, pet, min, links }) => ({
+                offers: ranked(links, product?.barcode ?? null),
+                source,
                 name,
                 barcode,
                 product: product && {
@@ -200,7 +223,12 @@ export default function Catalog({
               }))}
           />
         )}
-        {!filtered.length && <p className="note">Gösterilecek ürün bulunamadı.</p>}
+        {!filtered.length && (
+          <p className="note">
+            Kayıtlı teklif bulunamadı. Tüm mağazalardan ürünü seçip mağazada arayın veya Tüm teklifler
+            bölümünden ürün bağlantısını ekleyin.
+          </p>
+        )}
         <nav className="desk-bar" aria-label="Katalog sayfaları">
           <span className="note">
             {page} / {pages} sayfa
@@ -220,12 +248,12 @@ export default function Catalog({
         </nav>
         <p className="note">
           {index.completed
-            ? "Son tarama " + date(index.completed)
+            ? "Teleskop Pet taraması " + date(index.completed)
             : index.started
               ? "Katalog taranıyor · " + pets.length + " kayıt"
               : "İlk Teleskop Pet taraması bekleniyor."}{" "}
           {index.errors > 0 && index.errors + " sayfa okunamadı."} En düşük fiyat, son 72 saatte doğrulanan
-          stoktaki {petTab ? "Teleskop Pet teklifini" : "rakip tekliflerini"} esas alır.
+          stokta olan tekliflere göre hesaplanır. Kargo hariç.
         </p>
       </section>
     </>

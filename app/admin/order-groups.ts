@@ -19,7 +19,7 @@ export const GROUP_HINTS: Record<OrderGroup, string> = {
   hazirlanacak: "Ödemesi doğrulandı ve sipariş aktarımı tamamlandı; hazırlığa alınabilir.",
   kargoda: "Kargoya verildi, teslim bekleniyor.",
   tamamlandi: "Teslim edilmiş siparişler ve tamamlanmış test ödemeleri.",
-  "kart-bekliyor": "Kart ödemesi henüz doğrulanmadı. Hazırlığa almayın; tahsilat durumunu iyzico kaydından kontrol edin.",
+  "kart-bekliyor": "Ödemesi tamamlanmamış siparişler. Tahsilat kontrolünden sonra üyenin hesabına hatırlatma ekleyebilirsiniz.",
   iptal: "İptal edilmiş siparişler.",
 };
 

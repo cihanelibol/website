@@ -5,9 +5,9 @@ import { updateOrderStatus, reconcileOrder, recordManualPayment, ORDER_STATUS_FL
 import { dispatchOrderNotifications } from "@/lib/order-outbox";
 import { guardRate, safeError, textField, InputError } from "@/lib/security";
 import { moderateReview } from "@/lib/reviews";
-import { getPaymentCheck } from "@/lib/orders";
+import { postOrderReminder, reviewUnpaidCard, getPaymentCheck } from "@/lib/orders";
 import { processPaymentToken } from "@/lib/payment-processing";
-export type AdminActionState = { ok?: boolean; error?: string; emailSent?: boolean; emailQueued?: boolean };
+export type AdminActionState = { ok?: boolean; message?: string; error?: string; emailSent?: boolean; emailQueued?: boolean };
 export async function checkPaymentAction(id: string): Promise<AdminActionState> {
   try {
     const admin = await getAdminUser(); if (!admin) throw new InputError("Yönetici doğrulaması gerekir.");
@@ -16,7 +16,10 @@ export async function checkPaymentAction(id: string): Promise<AdminActionState> 
     if (!check?.token) throw new InputError("Sorgulanabilir ödeme kaydı bulunamadı. iyzico panelinden kontrol edin.");
     if (!check.paid) await processPaymentToken(check.token);
     revalidatePath("/admin", "layout"); revalidatePath("/hesap/siparisler");
-    return { ok: true };
+    const status = (await getPaymentCheck(id))?.status;
+    if(status==="odendi") return {ok:true,message:"Ödeme kaydı doğrulandı."};
+    if(status==="basarisiz") return {ok:true,message:"Ödeme tamamlanmadı."};
+    return {error:"Ödeme sonucu kesinleşmedi. iyzico kaydını kontrol edin."};
   } catch (error) { return { error: safeError(error) }; }
 }
 export async function updateOrderStatusAction(input: { orderId: string; status: OrderStatus; cargoFirma?: string; cargoTakipNo?: string; note?: string; notifyCustomer: boolean }): Promise<AdminActionState> {
@@ -46,10 +49,25 @@ export async function reconcileAction(_previous: AdminActionState, data: FormDat
     await guardRate("admin-reconcile", 10, 60, admin.id);
     const id = textField(data.get("id"), 40, 1), reference = textField(data.get("reference"), 120, 3), note = textField(data.get("note"), 500, 10);
     if (data.get("confirmed") !== "on") throw new InputError("Harici kaydı kontrol ettiğinizi onaylayın.");
-    if (data.get("kind") === "payment") await recordManualPayment(id, Number(data.get("total")), reference, note);
+    if (data.get("kind") === "unpaid") await reviewUnpaidCard(id,reference,note,data.get("remind")==="on");
+    else if (data.get("kind") === "payment") await recordManualPayment(id, Number(data.get("total")), reference, note);
     else if (data.get("kind") === "submission") await reconcileOrder(id, reference, note);
     else throw new InputError("Geçersiz işlem.");
-    await dispatchOrderNotifications(id, 3).catch(() => undefined);
+    if(data.get("kind")!=="unpaid") await dispatchOrderNotifications(id, 3).catch(() => undefined);
+    else { revalidatePath("/hesap","layout"); revalidatePath("/sepet"); }
     revalidatePath("/admin", "layout"); revalidatePath("/hesap/siparisler"); return { ok: true };
   } catch (error) { return { error: safeError(error) }; }
+}
+
+export async function remindAction(id:string):Promise<AdminActionState>{
+  try{
+    const admin=await getAdminUser();
+    if(!admin) throw new InputError("Yönetici doğrulaması gerekir.");
+    await guardRate("admin-reminder",10,60,admin.id);
+    await postOrderReminder(textField(id,40,1));
+    revalidatePath("/admin","layout");
+    revalidatePath("/hesap","layout");
+    revalidatePath("/sepet");
+    return {ok:true};
+  } catch(error){return {error:safeError(error)}}
 }

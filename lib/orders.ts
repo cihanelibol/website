@@ -5,7 +5,7 @@ import { orderCookieName, validOrderAccess } from "./order-access";
 import { readJson, updateJson } from "./storage";
 import { getSessionUser, requireAdmin, requireFreshAdmin } from "./auth";
 import { audit, InputError, textField } from "./security";
-import { ORDER_TRANSITIONS, type OrderRecord, type OrderStatus } from "./order-types";
+import { openCardOrder, canRemind, ORDER_TRANSITIONS, type OrderRecord, type OrderStatus } from "./order-types";
 import type { OrderPayload } from "./easytrade";
 import { queueNotification, type Notification } from "./order-outbox";
 import { orderReceivedMessage, adminNewOrderMessage, orderStatusMessage } from "./email";
@@ -14,8 +14,8 @@ const FILE = "orders.json";
 type PaymentAttempt = { state: "initializing" | "ready" | "unknown"; startedAt: number; token?: string; url?: string; expiresAt?: number };
 type StoredOrder = OrderRecord & { notifications?: Notification[]; requestKey?: string; fingerprint?: string; providerPayload?: OrderPayload; paymentToken?: string; paymentTokens?: string[]; paymentAttempt?: PaymentAttempt; forwardingStarted?: boolean; paymentCheckedAt?: number };
 function publicOrder(record: StoredOrder): OrderRecord {
-  const { paymentEvidence, reconciliation, ...order } = adminOrder(record);
-  void paymentEvidence; void reconciliation;
+  const { unpaidReview, paymentEvidence, reconciliation, ...order } = adminOrder(record);
+  void unpaidReview; void paymentEvidence; void reconciliation;
   return order;
 }
 /** Yönetici görünümü: ödeme/uzlaştırma kanıtı dahil, iç anahtarlar hariç. */
@@ -156,6 +156,7 @@ export async function claimPaymentAttempt(id: string): Promise<{ url?: string }>
     }
     // Old records with an unresolved token must be checked before another charge.
     if (order.paymentToken && !attempt && order.paymentStatus !== "basarisiz") throw new InputError("Önce mevcut ödeme sonucunu kontrol edin.");
+    delete order.reminderAt;
     order.paymentAttempt = { state: "initializing", startedAt: Date.now() };
     order.paymentStatus = "beklemede";
     return { value: all, result: {} };
@@ -193,7 +194,7 @@ export async function markPaymentStartRejected(id: string) {
 
 export async function getPaymentCheck(id: string) {
   const order = (await readJson<StoredOrder[]>(FILE, [])).find(o => o.id === id && o.paymentMethod === "iyzico");
-  return order ? { token: order.paymentToken, paid: order.paymentStatus === "odendi" } : undefined;
+  return order ? { status: order.paymentStatus, token: order.paymentToken, paid: order.paymentStatus === "odendi" } : undefined;
 }
 
 export async function getPaymentOrderId(token: string) {
@@ -257,4 +258,40 @@ export async function settleIyzicoPayment(token: string, verified: { status: str
     order.submission = "pending";
     return { value: all, result: { orderId: order.id, result: "paid", payload: order.providerPayload } };
   });
+}
+
+export async function reviewUnpaidCard(id: string, reference: string, note: string, remind=false) {
+  const admin = await requireFreshAdmin();
+  reference = textField(reference,120,3);
+  note = textField(note,500,10);
+  await updateJson<StoredOrder[],void>(FILE, [], all => {
+    const order = all.find(o => o.id === id);
+    if (!order || !openCardOrder(order) || !["kontrol","beklemede"].includes(order.paymentStatus))
+      throw new InputError("Bu sipariş için tahsilat kontrolü kaydedilemez.");
+    const attempt = order.paymentAttempt;
+    if (attempt && (attempt.state === "initializing" || (attempt.expiresAt ?? attempt.startedAt + 1800000) > Date.now()))
+      throw new InputError("Aktif ödeme oturumu bitmeden işlem yapılamaz.");
+    const at = new Date().toISOString();
+    order.paymentStatus = "basarisiz";
+    if(remind){
+      if(!canRemind(order)||order.reminderAt)throw new InputError("Bildirim için uygun bir hesap bulunamadı.");
+      order.reminderAt=at;
+    }
+    order.unpaidReview = { actor: admin.id, at, reference, note };
+    order.history = [...(order.history ?? []), { status: "yeni", at, note: "Ödeme alınmadı. Mağaza kontrolü tamamlandı." }];
+    return {value:all,result:undefined};
+  });
+  await audit("order.unpaid_review", admin.id, id);
+}
+
+export async function postOrderReminder(id: string) {
+  const admin = await requireFreshAdmin();
+  await updateJson<StoredOrder[],void>(FILE, [], all => {
+    const order = all.find(o => o.id === id);
+    if (!order || !canRemind(order) || order.reminderAt)
+      throw new InputError("Hatırlatma zaten gönderildi veya sipariş uygun değil.");
+    order.reminderAt = new Date().toISOString();
+    return {value:all,result:undefined};
+  });
+  await audit("order.reminder", admin.id, id);
 }

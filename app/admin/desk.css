@@ -1457,3 +1457,31 @@ body:has(.desk) .store-topbar {
     }
   }
 }
+.desk .vendor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 3px 12px;
+  align-items: center;
+  border-bottom: 1px solid var(--rule);
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.desk .vendor small:last-child:nth-child(4) {
+  grid-column: 1/-1;
+  font-size: 11px;
+}
+.desk .vendor small:not(.note) {
+  color: #14704f;
+}
+.desk .comparison .sources {
+  gap: 9px;
+  font-size: 12px;
+}
+.desk .comparison .period {
+  flex-wrap: wrap;
+}
+@media (max-width: 670px) {
+  .desk .watch-tools select.field {
+    flex-basis: 100%;
+  }
+}
