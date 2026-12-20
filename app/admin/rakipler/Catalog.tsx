@@ -1,4 +1,6 @@
 import Comparison from "./Comparison";
+import type { EtProduct as Product } from "@/lib/easytrade";
+import { primaryImage } from "@/lib/product-display";
 import SyncPet from "./SyncPet";
 import { dayKey } from "@/lib/retail";
 import Link from "next/link";
@@ -6,13 +8,6 @@ import { markets, domain, ranked, comparable, fresh, type Listing } from "@/lib/
 import { ambiguousCodes, origin, type PetIndex, type PetEntry } from "@/lib/teleskop";
 import { Stat } from "../Widgets";
 import type { Query } from "../reports";
-type Product = {
-  id: number;
-  name: string;
-  barcode: string | null;
-  price_with_tax: number;
-  stock_quantity: number;
-};
 type Row = {
   name: string;
   barcode: string;
@@ -213,6 +208,7 @@ export default function Catalog({
                 barcode,
                 product: product && {
                   id: product.id,
+                  photo: primaryImage(product),
                   price: product.price_with_tax,
                   stock: product.stock_quantity,
                 },

@@ -1,4 +1,5 @@
 import AppIcon from "@/components/AppIcon";
+import { getAdminUser } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Navbar from "@/components/Navbar";
@@ -99,7 +100,7 @@ export default async function ProductDetailPage({
     .map((slug) => getArticle(slug))
     .filter((a): a is NonNullable<typeof a> => Boolean(a));
 
-  const reviews = await getReviews(productId);
+  const [reviews, admin] = await Promise.all([getReviews(productId), getAdminUser()]);
   const { count: reviewCount, average } = ratingSummary(reviews);
 
   // Benzer ürünler: ortak kategorilere göre puanlanır - küçük (spesifik) kategori
@@ -189,6 +190,11 @@ export default async function ProductDetailPage({
               )}
               {product.sku && (
                 <span className="text-muted">Kod: {product.sku}</span>
+              )}
+              {admin && (
+                <Link href={`/admin/rakipler?id=${product.id}`} prefetch={false} className="font-semibold text-accent hover:underline">
+                  Rakip analizi →
+                </Link>
               )}
             </div>
 

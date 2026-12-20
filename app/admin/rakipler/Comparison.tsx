@@ -3,7 +3,7 @@ import { shop, domain, searches, markets, type ranked } from "@/lib/market";
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import AppIcon from "@/components/AppIcon";
+import ProductPhoto from "./ProductPhoto";
 import type { PetEntry } from "@/lib/teleskop";
 
 type Item = {
@@ -11,7 +11,7 @@ type Item = {
   source: string;
   name: string;
   barcode: string;
-  product?: { id: number; price: number; stock: number };
+  product?: { id: number; price: number; stock: number; photo: string | null };
   pet?: PetEntry;
   min?: number;
   duplicate: boolean;
@@ -69,7 +69,7 @@ export default function Comparison({ rows }: { rows: Item[] }) {
                   detail.current?.scrollIntoView({ block: "nearest" });
               }}
             >
-              <AppIcon name="package" size={17} />
+              <ProductPhoto src={r.product?.photo} compact />
               <span>
                 <b>{r.name}</b>
                 <small>
@@ -88,9 +88,7 @@ export default function Comparison({ rows }: { rows: Item[] }) {
       </div>
       <article ref={detail} aria-live="polite">
         <div className="item-title">
-          <span className="disc">
-            <AppIcon name="package" size={19} />
-          </span>
+          <ProductPhoto src={product?.photo} />
           <div>
             <h2>{name}</h2>
             <p className="note">
@@ -202,7 +200,7 @@ export default function Comparison({ rows }: { rows: Item[] }) {
         <div className="sources">
           {product && (
             <Link className="action" prefetch={false} href={"/admin/rakipler?id=" + product.id}>
-              Tüm teklifler →
+              Rakip analizi ve tüm teklifler →
             </Link>
           )}
           {pet && (

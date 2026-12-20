@@ -462,9 +462,21 @@ body:has(.desk) .store-topbar {
     display: block;
     margin-top: 5px;
   }
-  .packshot {
-    height: 74px;
-    width: 74px;
+  .market-photo {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 76px;
+    aspect-ratio: 1;
+    background: white;
+    color: #60616b;
+    border-radius: 8px;
+    padding: 4px;
+  }
+  .market-photo img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
     object-fit: contain;
   }
   .quote {
@@ -795,9 +807,8 @@ body:has(.desk) .store-topbar {
       width: 100%;
       text-align: center;
     }
-    .packshot {
+    .market-photo {
       width: 60px;
-      height: 60px;
     }
     .product-strip .section-title {
       font-size: 16px;
@@ -1283,10 +1294,8 @@ body:has(.desk) .store-topbar {
     background: #f5f7ff;
     border-left-color: #3455ff;
   }
-  .choices button svg {
-    color: #60616b;
-    flex: none;
-  }
+  .choices .market-photo { width: 48px; }
+  .choices button > span + span, .item-title > div { min-width: 0; overflow-wrap: anywhere; }
   .choices b,
   .item-title h2 {
     font-weight: 550;
@@ -1318,10 +1327,6 @@ body:has(.desk) .store-topbar {
     gap: 12px;
     align-items: center;
     font-size: 16px;
-  }
-  .item-title .disc {
-    background: #f3f4f6;
-    color: #444;
   }
   .compare-prices {
     display: grid;
@@ -1449,9 +1454,7 @@ body:has(.desk) .store-topbar {
       padding: 10px 8px;
       gap: 6px;
     }
-    .choices button svg {
-      display: none;
-    }
+    .choices .market-photo { width: 40px; }
     .item-title {
       font-size: 14px;
     }

@@ -1,10 +1,9 @@
 import Catalog from "./Catalog";
 import { matchOffers, origin } from "@/lib/teleskop";
 import { petIndex } from "@/lib/teleskop-store";
-import Image from "next/image";
+import ProductPhoto from "./ProductPhoto";
 import { primaryImage } from "@/lib/product-display";
 import { Stat, Ring } from "../Widgets";
-import AppIcon from "@/components/AppIcon";
 import { requireAdmin } from "@/lib/auth";
 import { getAllProducts } from "@/lib/easytrade";
 const money = (value: number) => value.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
@@ -81,13 +80,7 @@ export default async function Market({ searchParams }: Query) {
       {p && (
         <>
           <div className="product-strip">
-            {photo?.startsWith("/images/") ? (
-              <Image alt="" src={photo} width={76} height={76} className="packshot" unoptimized />
-            ) : (
-              <span className="disc">
-                <AppIcon name="package" size={25} />
-              </span>
-            )}
+            <ProductPhoto src={photo} />
             <div className="flex-1">
               <h2 className="section-title">{p.name}</h2>
               <span className="note">Barkod {p.barcode || "eksik"}</span>
