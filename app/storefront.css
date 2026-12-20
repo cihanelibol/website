@@ -2079,7 +2079,7 @@ main.store-catalog-page .store-catalog-sort {
     flex-direction: column;
   }
   .store-home .store-featured {
-    order: -1;
+    order: -2;
     padding-top: 14px;
   }
   .store-featured .store-section-heading {
@@ -2103,14 +2103,22 @@ main.store-catalog-page .store-catalog-sort {
     gap: 4px;
     min-height: 44px;
   }
-  .store-intro {
-    grid-template-columns: 1fr;
-    padding-top: 20px;
-    padding-bottom: 0;
-    gap: 16px;
+  .store-home .store-intro,
+  .store-home .store-hero-column {
+    display: contents;
+  }
+  .store-home .store-hero-column > section {
+    order: -3;
+    margin: 10px var(--store-gutter) 0;
+  }
+  .store-home .store-shortcuts,
+  .store-home .store-intro .store-categories {
+    margin: 16px var(--store-gutter) 0;
+  }
+  .store-home .store-shortcuts {
+    order: -1;
   }
   .store-categories {
-    order: 2;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     padding: 10px;
@@ -2600,7 +2608,7 @@ main p a, .store-account-help a { text-decoration: underline; text-underline-off
   .store-slide-controls { right: 12px; bottom: 8px; }
   .store-hero-copy { padding-bottom: 64px; }
 }
-@media (min-width: 801px) and (max-width: 1000px) {
+@media (min-width: 801px) and (max-width: 1000px) and (min-height: 481px), (min-width: 961px) and (max-width: 1000px) {
   .store-home .store-intro { grid-template-columns: minmax(0, 1fr); }
   .store-home .store-categories { order: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .store-home .store-categories h2 { grid-column: 1 / -1; }
